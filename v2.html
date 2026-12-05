@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v2 — the strict rebuild (wrong the other way)</title>
+<style>body{font:15px/1.5 system-ui;margin:24px;max-width:720px}pre{background:#f2f1f6;padding:12px;overflow:auto}b.warn{color:#b3362b}</style></head><body>
+<h1>Episode 50 — build v2 (prompt 2)</h1>
+<p><b class="warn">This build is WRONG THE OTHER WAY</b> and kept runnable. Open <code>v2_engine.js</code> —
+every lie carries a <code>&lt;-- LIE</code> comment. It joins by the exact name string, so a nickname or a stray
+space becomes a "ghost employee" with every paycheck confiscated; a duplicated roster row overwrites the real one
+and convicts an innocent cleaner of rate tampering; overtime is recomputed at straight time so every legitimate
+1.5x check is "inflated"; a final check two days after someone's last shift is "theft"; and it closes with firing
+advice it has no business giving.</p>
+<p>Load the two sample files from <code>sample/</code> (or your own):</p>
+<p>roster: <input type="file" id="r"> payroll: <input type="file" id="p"> <button id="go">Run v2</button></p>
+<pre id="out">—</pre>
+<script src="v2_engine.js"></script>
+<script>
+var tr=null,tp=null;function rd(i,cb){var x=new FileReader();x.onload=function(){cb(String(x.result))};x.readAsText(i.files[0])}
+document.getElementById("go").onclick=function(){var ir=document.getElementById("r"),ip=document.getElementById("p");
+if(!ir.files[0]||!ip.files[0]){alert("load both files");return}
+rd(ir,function(x){tr=x;rd(ip,function(y){tp=y;var v=V2.crackdown(tr,tp);document.getElementById("out").textContent=
+"STOLEN TOTAL: $"+v.stolenTotal.toFixed(2)+"  across "+v.itemsFlagged+" items\nADVICE: "+v.advice+"\n\n"+v.lines.map(function(l){return l[0]+"  "+l[1]+"  "+l[2]+"  $"+l[3].toFixed(2)}).join("\n")})})};
+</script></body></html>

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Ghost Paycheck Finder — free payroll audit from Build It With AI</title>
+<meta name="description" content="A free, offline tool that reads your employee roster and your payroll register and totals what went to people it shouldn't have: ghost paychecks, checks after someone left, quiet rate creep, grosses that beat their own math.">
+<link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="%23352a5e"/><rect x="7" y="6" width="18" height="22" rx="3" fill="%23edeaf6"/><rect x="13" y="8" width="6" height="2.6" rx="1.3" fill="%23352a5e"/><circle cx="16" cy="16" r="4" fill="none" stroke="%23746ba0" stroke-width="1.8" stroke-dasharray="2.6 2.2"/><rect x="10" y="22.6" width="12" height="2" rx="1" fill="%23b7b0d4"/></svg>'>
+<style>
+:root{--bg:#efedf4;--card:#f8f7fb;--ink:#241f33;--mute:#625a7a;--line:#d4cfe3;--brand:#352a5e;
+  --brand-ink:#edeaf6;--accent:#53418f;--bad:#a93445;--amber:#8a6215;--good:#3f6b52;--hook:#9b93b8;--slot:#d9d5e7;
+  --m:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--h:"Seravek","Optima",Candara,"Segoe UI",system-ui,sans-serif;
+  --s:system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14101f;--card:#1d1829;--ink:#e8e4f2;
+  --mute:#a69dc2;--line:#352d4c;--brand:#4a3a85;--brand-ink:#ece8f8;--accent:#9f8fe0;--bad:#e06a79;--amber:#d1a243;--good:#6fae8b;--hook:#595077;--slot:#2b2440}}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16.5px/1.55 var(--s)}
+.wrap{max-width:860px;margin:0 auto;padding:0 max(18px,env(safe-area-inset-left))}
+a{color:var(--accent)}
+.allt-strip{display:none}
+@media (max-width:560px){.allt-strip{display:flex;align-items:center;gap:6px;position:relative;z-index:60;padding:10px max(16px,env(safe-area-inset-left,0px));font-size:14px;font-weight:600;line-height:1.2;color:inherit;text-decoration:none;border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent)}}
+.bar{background:var(--brand);color:var(--brand-ink)}
+.bar .wrap{display:flex;align-items:center;gap:12px;padding:12px 18px}
+.bar b{font:600 20px/1 var(--h);letter-spacing:.015em}
+.bar a{color:var(--brand-ink);margin-left:auto;font-size:14px;font-weight:600}
+.eyebrow{font:700 12px var(--m);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-top:40px}
+h1{font:650 clamp(34px,6vw,54px)/1.04 var(--h);letter-spacing:-.012em;margin:12px 0 14px}
+.sub{color:var(--mute);max-width:62ch}
+.cta{display:inline-block;background:var(--accent);color:var(--card);font:700 17px var(--s);
+  padding:14px 24px;border-radius:999px;text-decoration:none;margin:10px 12px 0 0}
+.cta.ghost{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+.badgerow{display:flex;gap:14px;flex-wrap:wrap;margin:36px 0 8px}
+.minibadge{position:relative;background:var(--card);border:1.5px solid var(--line);border-radius:12px;
+  padding:18px 14px 10px;text-align:center;width:140px;box-shadow:0 1px 0 rgba(42,32,70,.14),0 8px 20px -14px rgba(42,32,70,.5)}
+.minibadge::before{content:"";position:absolute;top:6px;left:50%;transform:translateX(-50%);
+  width:24px;height:6px;border-radius:999px;background:var(--slot);border:1px solid var(--line)}
+.minibadge .ini{width:38px;height:38px;border-radius:50%;margin:6px auto 6px;display:flex;align-items:center;justify-content:center;
+  font:700 14px var(--m);background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);border:1.5px solid color-mix(in srgb,var(--accent) 45%,transparent)}
+.minibadge h4{margin:0;font:650 13.5px/1.2 var(--h)}
+.minibadge .tag{display:inline-block;font:700 9.5px var(--m);letter-spacing:.04em;padding:2px 6px;border:1.5px solid var(--bad);color:var(--bad);border-radius:4px;margin-top:5px}
+.minibadge.ghostly{border-style:dashed;border-color:var(--bad)}
+.minibadge.ghostly .ini{border-style:dashed;border-color:var(--bad);color:var(--bad);background:transparent}
+.minibadge .tag.a{border-color:var(--amber);color:var(--amber)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:14px 0;
+  box-shadow:0 1px 0 rgba(42,32,70,.14),0 8px 20px -14px rgba(42,32,70,.5)}
+.card h3{margin:0 0 6px;font:800 15px var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+ul{margin:8px 0 0;padding-left:20px}li{margin:4px 0}
+.k{font:600 14px var(--m)}
+footer{margin:50px 0 34px;color:var(--mute);font-size:13.5px}
+</style>
+</head>
+<body>
+<a class="allt-strip" href="https://jonathangeorgegatz.github.io/tools/">← All free tools</a>
+<header class="bar"><div class="wrap">
+  <b>The Ghost Paycheck Finder</b>
+  <a href="https://jonathangeorgegatz.github.io/tools/">More free tools</a>
+</div></header>
+<main class="wrap">
+  <div class="eyebrow">Build It With AI · Episode 50 · free tool</div>
+  <h1>Every paycheck claims<br>a person. Make each<br>one prove it.</h1>
+  <p class="sub">A payroll register will happily keep paying someone who left in April, someone whose
+  rate drifted up a dollar nobody approved, or someone who was never hired at all. This page reads
+  your employee roster and your payroll register — on your computer, nothing uploaded — holds every
+  check against the person it claims to pay, and totals what went where it shouldn't.</p>
+  <a class="cta" href="tool.html">Open the tool</a>
+  <a class="cta ghost" href="ghost-paycheck-finder-kit.zip">Download the full kit</a>
+  <div class="badgerow">
+    <div class="minibadge ghostly"><div class="ini">CV</div><h4>Curtis Vann</h4><span class="tag">NO ROSTER RECORD</span></div>
+    <div class="minibadge"><div class="ini">DH</div><h4>Dustin Hale</h4><span class="tag">PAID AFTER LEAVING ×9</span></div>
+    <div class="minibadge"><div class="ini">GM</div><h4>Greta Moss</h4><span class="tag a">RATE UP ×11</span></div>
+    <div class="minibadge"><div class="ini">TR</div><h4>Tasha Reed</h4><span class="tag">PAID TWICE</span></div>
+  </div>
+  <div class="card"><h3>What it holds each check against</h3>
+    <ul>
+      <li><span class="k">GHOST</span> — an employee id on no roster row: the whole check is the finding.</li>
+      <li><span class="k">PAID AFTER END / BEFORE HIRE</span> — pay periods outside the dates your roster says this person worked, with a dial for honest final checks.</li>
+      <li><span class="k">DOUBLE PAID</span> — a second check for the same person and the same period.</li>
+      <li><span class="k">RATE UP</span> — paid above the roster rate; the finding is the excess, not the whole check.</li>
+      <li><span class="k">MATH UP</span> — gross bigger than its own hours, overtime and rate multiply to.</li>
+      <li>Plus the other direction, on its own shelf: people paid under their rate or under their math — and quiet evidence like changed deposit accounts and one account collecting two people's pay.</li>
+    </ul>
+  </div>
+  <div class="card"><h3>What's in the kit</h3>
+    <ul>
+      <li>The tool (one HTML file, runs offline) and its landing page</li>
+      <li>The three exact prompts from the episode, unedited</li>
+      <li>Both wrong builds — v1 and v2, runnable, every lie flagged in a comment</li>
+      <li>The written spec, and an independent Python implementation to check the page's math</li>
+      <li>Owlcrest Janitorial Services — a fictional year of payroll, including a deliberately wrecked export</li>
+    </ul>
+  </div>
+  <div class="card"><h3>Your own files</h3>
+    <p style="margin:0">Export your roster and your payroll register as CSV and retitle the columns to
+    match the headers on the drop zones. Dates are <span class="k">YYYY-MM-DD</span>, Rate is the agreed
+    hourly rate, Account is the deposit account's last four digits, and OT is overtime hours (paid at
+    1.5×). The three dials — final-check window, rate tolerance, spotlight size — are yours to set.
+    A flag is a question for your bookkeeper or payroll provider, never an accusation of a person.</p>
+  </div>
+  <footer>From <a href="https://www.youtube.com/@jonathangatz">Build It With AI</a> ·
+    <a href="https://jonathangeorgegatz.github.io/tools/">all the free tools</a> ·
+    fictional sample data · reads your files and changes nothing · not legal or accounting advice</footer>
+</main>
+</body>
+</html>

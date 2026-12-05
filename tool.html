@@ -1,0 +1,769 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Ghost Paycheck Finder — paychecks your roster can't explain</title>
+<meta name="description" content="Free offline tool: audit your payroll register against your employee roster for ghost paychecks, checks cut after someone left, quiet rate creep, and grosses that don't match their own hours.">
+<link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="%23352a5e"/><rect x="7" y="6" width="18" height="22" rx="3" fill="%23edeaf6"/><rect x="13" y="8" width="6" height="2.6" rx="1.3" fill="%23352a5e"/><circle cx="16" cy="16" r="4" fill="none" stroke="%23746ba0" stroke-width="1.8" stroke-dasharray="2.6 2.2"/><rect x="10" y="22.6" width="12" height="2" rx="1" fill="%23b7b0d4"/></svg>'>
+<style>
+:root{
+  --bg:#efedf4; --card:#f8f7fb; --card2:#edeaf4; --ink:#241f33; --mute:#625a7a; --dim:#8d86a6;
+  --line:#d4cfe3; --brand:#352a5e; --brand-ink:#edeaf6; --accent:#53418f; --good:#3f6b52;
+  --bad:#a93445; --amber:#8a6215; --hook:#9b93b8; --slot:#d9d5e7;
+  --m:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --h:"Seravek","Optima",Candara,"Segoe UI",system-ui,sans-serif;
+  --s:system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:10px; --shadow:0 1px 0 rgba(42,32,70,.14),0 8px 20px -14px rgba(42,32,70,.5);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#14101f; --card:#1d1829; --card2:#241e33; --ink:#e8e4f2; --mute:#a69dc2; --dim:#746b94;
+  --line:#352d4c; --brand:#4a3a85; --brand-ink:#ece8f8; --accent:#9f8fe0; --good:#6fae8b;
+  --bad:#e06a79; --amber:#d1a243; --hook:#595077; --slot:#2b2440;
+}}
+:root[data-theme=dark]{
+  --bg:#14101f; --card:#1d1829; --card2:#241e33; --ink:#e8e4f2; --mute:#a69dc2; --dim:#746b94;
+  --line:#352d4c; --brand:#4a3a85; --brand-ink:#ece8f8; --accent:#9f8fe0; --good:#6fae8b;
+  --bad:#e06a79; --amber:#d1a243; --hook:#595077; --slot:#2b2440;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--s);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1060px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left))}
+a{color:var(--accent)}
+.allt-strip{display:none}
+@media (max-width:560px){.allt-strip{display:flex;align-items:center;gap:6px;position:relative;z-index:60;padding:10px max(16px,env(safe-area-inset-left,0px));font-size:14px;font-weight:600;line-height:1.2;color:inherit;text-decoration:none;border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent)}}
+@media print{.allt-strip{display:none!important}}
+.bar{position:sticky;top:0;z-index:50;background:var(--brand);color:var(--brand-ink);box-shadow:var(--shadow)}
+.bar .wrap{display:flex;align-items:center;gap:12px;padding-top:11px;padding-bottom:11px}
+.bar b{font:600 20px/1 var(--h);letter-spacing:.015em}
+.bar .pill{font:600 11.5px var(--m);border:1px solid color-mix(in srgb,var(--brand-ink) 40%,transparent);border-radius:999px;padding:4px 10px;opacity:.95}
+.sp{flex:1}
+.bar a{color:var(--brand-ink);font-weight:600;font-size:14px;text-decoration:none;border-bottom:1px dotted color-mix(in srgb,var(--brand-ink) 60%,transparent)}
+.btn{font:600 14.5px var(--s);border:1.5px solid var(--accent);background:var(--card);color:var(--ink);
+  border-radius:999px;padding:11px 18px;cursor:pointer;min-height:42px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--card);font-weight:700}
+.btn.ghost{background:transparent;border-color:color-mix(in srgb,currentColor 45%,transparent);color:inherit}
+.btn:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+@media (max-width:560px){.hide-s{display:none}}
+.hero{padding:34px 0 10px}
+.eyebrow{font:700 12px var(--m);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+h1{font:650 clamp(30px,4.6vw,45px)/1.06 var(--h);letter-spacing:-.01em;margin:10px 0}
+.sub{color:var(--mute);max-width:66ch;margin:0 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.grid2{display:grid;gap:14px;grid-template-columns:1fr}
+@media(min-width:760px){.grid2{grid-template-columns:1fr 1fr}}
+.zone{padding:18px;border:1.5px dashed var(--hook);border-radius:var(--r);background:var(--card);cursor:pointer;min-height:118px}
+.zone.on{border-style:solid;border-color:var(--accent)}
+.zone h3{margin:0 0 4px;font:600 15.5px var(--h)}
+.zone .cols{font:12px var(--m);color:var(--mute);word-spacing:.1em}
+.zone .got{font:600 13.5px var(--m);color:var(--good);margin-top:6px}
+.dials{display:grid;gap:10px;grid-template-columns:1fr;margin:14px 0}
+@media(min-width:760px){.dials{grid-template-columns:1fr 1fr 1fr}}
+.dial{padding:12px 14px}
+.dial label{display:block;font:700 12px var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+.dial select{width:100%;font:600 15px var(--s);padding:9px;border:1.5px solid var(--line);border-radius:8px;background:var(--card2);color:var(--ink);min-height:42px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.banner{display:none;align-items:center;gap:12px;padding:16px 18px;border-radius:var(--r);margin:16px 0;border:2px solid;font:650 clamp(17px,2.6vw,24px)/1.2 var(--h);letter-spacing:.01em}
+.banner.red{display:flex;border-color:var(--bad);color:var(--bad);background:color-mix(in srgb,var(--bad) 9%,var(--card))}
+.banner.amber{display:flex;border-color:var(--amber);color:var(--amber);background:color-mix(in srgb,var(--amber) 9%,var(--card))}
+.banner.green{display:flex;border-color:var(--good);color:var(--good);background:color-mix(in srgb,var(--good) 9%,var(--card))}
+.banner.withheld{display:flex;border-color:var(--bad);color:var(--bad);background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--bad) 10%,var(--card)) 0 12px,var(--card) 12px 24px)}
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));margin:14px 0}
+@media(min-width:900px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kpi{padding:14px 16px;min-width:0}
+@media(max-width:420px){.kpi{padding:11px 12px}.kpi .v{font-size:17px}.kpi .n{font-size:11.5px}}
+.kpi .v{font:700 clamp(22px,3vw,30px)/1.1 var(--m);font-variant-numeric:tabular-nums}
+.kpi .v.hot{color:var(--bad)} .kpi .v.ok{color:var(--good)} .kpi .v.amb{color:var(--amber)}
+.kpi .t{font:700 11.5px var(--m);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin-bottom:4px}
+.kpi .n{font-size:12.5px;color:var(--mute);margin-top:4px}
+h2{font:650 21px var(--h);letter-spacing:.005em;margin:26px 0 10px}
+/* ——— the badge board ——— */
+.board{position:relative;padding:16px 14px 18px;background:
+  linear-gradient(color-mix(in srgb,var(--card2) 86%,transparent),color-mix(in srgb,var(--card2) 86%,transparent)),
+  repeating-linear-gradient(90deg,transparent 0 118px,color-mix(in srgb,var(--line) 55%,transparent) 118px 119px);
+  border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.badges{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.badge{position:relative;background:var(--card);border:1.5px solid var(--line);border-radius:12px;
+  padding:20px 12px 10px;text-align:center;box-shadow:var(--shadow)}
+.badge::before{content:"";position:absolute;top:7px;left:50%;transform:translateX(-50%);
+  width:26px;height:7px;border-radius:999px;background:var(--slot);border:1px solid var(--line)}
+.badge::after{content:"";position:absolute;top:-7px;left:50%;transform:translateX(-50%);
+  width:8px;height:10px;border-radius:3px;background:var(--hook)}
+.badge .ini{width:44px;height:44px;border-radius:50%;margin:6px auto 7px;display:flex;align-items:center;justify-content:center;
+  font:700 16px var(--m);background:color-mix(in srgb,var(--accent) 16%,var(--card2));color:var(--accent);border:1.5px solid color-mix(in srgb,var(--accent) 45%,transparent)}
+.badge h4{margin:0;font:650 14px/1.25 var(--h)}
+.badge .role{font:11px var(--m);color:var(--dim);margin:2px 0 6px}
+.badge .tag{display:inline-block;font:700 10px var(--m);letter-spacing:.05em;padding:2px 7px;border:1.5px solid;border-radius:4px;margin:1px 2px}
+.badge .tag.bad{color:var(--bad);border-color:var(--bad)}
+.badge .tag.amb{color:var(--amber);border-color:var(--amber)}
+.badge .tag.ok{color:var(--good);border-color:var(--good)}
+.badge .tag.ev{color:var(--mute);border-color:var(--mute)}
+.badge.ghostly{border-style:dashed;border-color:var(--bad);background:color-mix(in srgb,var(--bad) 5%,var(--card))}
+.badge.ghostly .ini{border-style:dashed;border-color:var(--bad);color:var(--bad);background:transparent}
+.badge.left .ini{opacity:.55}
+.badge .note{font:10.5px var(--m);color:var(--mute);margin-top:5px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+.tablecard{overflow-x:auto}
+th{font:700 11px var(--m);letter-spacing:.09em;text-transform:uppercase;color:var(--mute);text-align:left;padding:10px 12px;border-bottom:2px solid var(--line)}
+td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:hover td{background:color-mix(in srgb,var(--accent) 6%,transparent)}
+td.id{font:12.5px var(--m);color:var(--dim);white-space:nowrap}
+td.money{font:600 14px var(--m);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chip{display:inline-block;font:700 10.5px var(--m);letter-spacing:.05em;padding:2px 7px;border:1.5px solid;border-radius:4px;white-space:nowrap}
+.chip.GHOST,.chip.DOUBLE,.chip.AFTER,.chip.BEFORE{color:var(--bad);border-color:var(--bad)}
+.chip.RATEUP,.chip.MATHUP{color:var(--amber);border-color:var(--amber)}
+.chip.RATEDOWN,.chip.MATHDOWN{color:var(--good);border-color:var(--good)}
+.chip.ACCT{color:var(--mute);border-color:var(--mute)}
+.why{display:block;font-size:12.5px;color:var(--mute)}
+.lists{display:grid;gap:14px;grid-template-columns:1fr;margin:14px 0}
+@media(min-width:900px){.lists{grid-template-columns:1fr 1fr}}
+.mini{padding:14px 16px}
+.mini h3{margin:0 0 8px;font:700 13px var(--m);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.mini ul{margin:0;padding:0;list-style:none;font:13px var(--m)}
+.mini li{padding:4px 0;border-bottom:1px dotted var(--line)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.achip{font:700 12px var(--m);padding:5px 10px;border-radius:999px;border:1.5px solid var(--good);color:var(--good)}
+.achip.bad{border-color:var(--bad);color:var(--bad)}
+#empty{padding:38px 20px;text-align:center;color:var(--mute);font-size:15.5px}
+#results{display:none}
+footer{margin:44px 0 30px;color:var(--mute);font-size:13.5px}
+@media (prefers-reduced-motion:no-preference){
+  #results.show{animation:fin .3s ease-out}
+  @keyframes fin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+}
+@media print{.bar,.zones,.dials,.row,footer .noprint,#empty{display:none!important}body{background:#fff;color:#000}}
+</style>
+</head>
+<body>
+<a class="allt-strip" href="https://jonathangeorgegatz.github.io/tools/">← All free tools</a>
+<header class="bar"><div class="wrap">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M10 4.6h4" stroke-linecap="round"/><circle cx="12" cy="11" r="2.6" stroke-dasharray="2.4 2"/><path d="M8.5 17h7" stroke-linecap="round"/></svg>
+  <b>The Ghost Paycheck Finder</b><span class="pill hide-s">runs offline · files stay on your computer</span>
+  <span class="sp"></span>
+  <a class="hide-s" href="https://jonathangeorgegatz.github.io/tools/" target="_blank" rel="noopener">More free tools</a>
+  <button class="btn ghost" id="theme" style="padding:6px 10px;min-height:34px" aria-label="Toggle dark mode">◐</button>
+</div></header>
+
+<main class="wrap">
+  <section class="hero">
+    <div class="eyebrow">Build It With AI · Episode 50 · free tool</div>
+    <h1>Find the paychecks your roster can't explain</h1>
+    <p class="sub">Drop in your employee roster and your payroll register. Every check gets held up
+    against the person it claims to pay: ghosts on no roster, checks cut after someone left,
+    pay periods before someone was hired, the same period paid twice, rates quietly above the
+    agreed number, and grosses that don't match their own hours.</p>
+  </section>
+
+  <section class="grid2 zones">
+    <div class="zone" id="zoneRoster" tabindex="0" role="button" aria-label="Load roster CSV">
+      <h3>1 · Employee roster (CSV)</h3>
+      <div class="cols">Employee, Name, Role, Hired, Ended, Rate, Account</div>
+      <div class="cols" style="margin-top:4px">Ended stays blank for current staff · Rate is the agreed hourly rate · Account is the deposit account's last 4 digits</div>
+      <div class="got" id="gotRoster"></div>
+      <input type="file" id="fileRoster" accept=".csv,text/csv" hidden>
+    </div>
+    <div class="zone" id="zonePayroll" tabindex="0" role="button" aria-label="Load payroll register CSV">
+      <h3>2 · Payroll register (CSV)</h3>
+      <div class="cols">Check, Pay Date, Period End, Employee, Name, Hours, OT, Rate, Gross, Account</div>
+      <div class="cols" style="margin-top:4px">One row per paycheck · OT is overtime hours, paid at 1.5× · dates are YYYY-MM-DD</div>
+      <div class="got" id="gotPayroll"></div>
+      <input type="file" id="filePayroll" accept=".csv,text/csv" hidden>
+    </div>
+  </section>
+
+  <div class="row">
+    <button class="btn" id="btnSample">Try the sample business</button>
+    <span style="color:var(--mute);font-size:13.5px">Owlcrest Janitorial Services — fictional, every crooked dollar planted on purpose</span>
+  </div>
+
+  <section class="dials">
+    <div class="card dial"><label for="dFinal">Final-check window after someone leaves</label>
+      <select id="dFinal"><option value="0">0 days — the end date is the end date</option><option value="7" selected>7 days (default)</option><option value="14">14 days</option></select></div>
+    <div class="card dial"><label for="dTol">Rate tolerance vs the roster</label>
+      <select id="dTol"><option value="0">$0.00 — to the cent</option><option value="25" selected>$0.25 (default)</option><option value="100">$1.00</option></select></div>
+    <div class="card dial"><label for="dSpot">Spotlight findings of at least</label>
+      <select id="dSpot"><option value="10000">$100</option><option value="25000" selected>$250 (default)</option><option value="50000">$500</option></select></div>
+  </section>
+
+  <div class="row">
+    <button class="btn primary" id="btnRun">Call the roll</button>
+    <button class="btn" id="btnCsv" disabled>Download findings (CSV)</button>
+    <button class="btn" id="btnPrint" disabled>Print / PDF</button>
+  </div>
+
+  <div class="card" id="empty">Nothing audited yet — load your two files, or press “Try the sample business”.</div>
+
+  <section id="results">
+    <div class="banner" id="banner" role="status"></div>
+
+    <div class="kpis">
+      <div class="card kpi"><div class="t">Paid where it shouldn't go</div><div class="v hot" id="kLeak">—</div><div class="n" id="kLeakN"></div></div>
+      <div class="card kpi"><div class="t">Ghost paychecks</div><div class="v hot" id="kGhost">—</div><div class="n" id="kGhostN"></div></div>
+      <div class="card kpi"><div class="t">Paid after they left</div><div class="v hot" id="kAfter">—</div><div class="n" id="kAfterN"></div></div>
+      <div class="card kpi"><div class="t">Rate creep</div><div class="v amb" id="kRate">—</div><div class="n" id="kRateN"></div></div>
+      <div class="card kpi"><div class="t">Gross paid</div><div class="v" id="kGross">—</div><div class="n" id="kGrossN"></div></div>
+      <div class="card kpi"><div class="t">Double + wrong-period</div><div class="v amb" id="kOther">—</div><div class="n" id="kOtherN"></div></div>
+      <div class="card kpi"><div class="t">Gross that beats its own math</div><div class="v amb" id="kMath">—</div><div class="n" id="kMathN"></div></div>
+      <div class="card kpi"><div class="t">Owed to your people</div><div class="v ok" id="kOwed">—</div><div class="n" id="kOwedN"></div></div>
+    </div>
+
+    <h2>The badge board</h2>
+    <p class="sub" style="margin-top:-6px">One badge per person this payroll paid. A dashed badge has no roster record at all.</p>
+    <div class="board"><div class="badges" id="board"></div></div>
+
+    <h2>Worth a conversation today</h2>
+    <div class="card tablecard"><table id="spotTable" aria-label="Spotlight findings">
+      <thead><tr><th>Check</th><th>Finding</th><th>Who</th><th style="text-align:right">Money</th></tr></thead>
+      <tbody></tbody></table></div>
+
+    <h2>Every finding</h2>
+    <div class="card tablecard"><table id="findTable" aria-label="Findings">
+      <thead><tr><th>Check</th><th>Finding</th><th>Who</th><th style="text-align:right">Money</th></tr></thead>
+      <tbody></tbody></table></div>
+
+    <div class="lists">
+      <div class="card mini"><h3>Refused rows (never guessed at)</h3><ul id="refList"></ul></div>
+      <div class="card mini"><h3>Benched & evidence</h3><ul id="parkList"></ul></div>
+    </div>
+
+    <h2>Self-audit</h2>
+    <div class="chips" id="auditChips"></div>
+  </section>
+
+  <footer>
+    <div>From <a href="https://www.youtube.com/@jonathangatz" rel="noopener">Build It With AI — Episode 50</a>.
+    This page reads your files and changes nothing. A flag is a question for your bookkeeper or payroll provider,
+    never an accusation of a person. Names prove nothing — talk first.</div>
+    <div class="noprint" style="margin-top:6px"><a href="https://jonathangeorgegatz.github.io/tools/">All the free tools</a> · <a href="index.html">About this tool</a></div>
+  </footer>
+</main>
+
+<script>
+/* THE GHOST PAYCHECK FINDER — engine (EP50). Pure function, no DOM, no network.
+   window.ENGINE.audit(rosterCsv, payrollCsv, dials) -> report  (also exports for node). */
+(function (root) {
+  "use strict";
+
+  var AMT = /^\$?\s*(\d{1,3}(?:,\d{3})*|\d+)(?:\.(\d{1,2}))?$/;
+  var HRS = /^(\d{1,3})(?:\.(\d{1,2}))?$/;
+
+  function parseAmount(s) {
+    var m = AMT.exec(String(s).trim());
+    if (!m) return null;
+    var cents = parseInt(m[1].replace(/,/g, ""), 10) * 100 + parseInt(((m[2] || "") + "00").slice(0, 2), 10);
+    return cents > 0 ? cents : null;
+  }
+  function parseHours(s, max100) {
+    var m = HRS.exec(String(s).trim());
+    if (!m) return null;
+    var h = parseInt(m[1], 10) * 100 + parseInt(((m[2] || "") + "00").slice(0, 2), 10);
+    return (h >= 0 && h <= max100) ? h : null;
+  }
+  function parseDate(s) {
+    s = String(s).trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+    var y = +s.slice(0, 4), mo = +s.slice(5, 7), d = +s.slice(8, 10);
+    if (mo < 1 || mo > 12) return null;
+    var dim = [31, (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mo - 1];
+    if (d < 1 || d > dim) return null;
+    return Math.round(Date.UTC(y, mo - 1, d) / 86400000);
+  }
+  function parseAcct(s) {
+    s = String(s).trim();
+    return /^\d{4}$/.test(s) ? s : null;
+  }
+  function expectedGross(h100, ot100, rateC) {
+    var W = 2 * h100 + 3 * ot100;
+    return Math.floor((W * rateC + 100) / 200);
+  }
+  function rateDiffMoney(h100, ot100, diffC) {
+    var W = 2 * h100 + 3 * ot100;
+    return Math.floor((W * diffC + 100) / 200);
+  }
+  function parseCsvLine(line) {
+    var out = [], cur = "", inQ = false;
+    for (var i = 0; i < line.length; i++) {
+      var ch = line[i];
+      if (inQ) {
+        if (ch === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else inQ = false; }
+        else cur += ch;
+      } else if (ch === '"') inQ = true;
+      else if (ch === ",") { out.push(cur); cur = ""; }
+      else cur += ch;
+    }
+    out.push(cur);
+    return out;
+  }
+  function readTable(text, wanted, file, refusals) {
+    var lines = String(text).replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
+    var rows = [], header = null, headerLen = 0, idx = {}, dataRows = 0;
+    for (var i = 0; i < lines.length; i++) {
+      if (lines[i].trim() === "") continue;
+      var rec = parseCsvLine(lines[i]);
+      if (!header) {
+        header = rec.map(function (h) { return h.trim().toLowerCase(); });
+        headerLen = rec.length;
+        for (var w = 0; w < wanted.length; w++) {
+          var at = header.indexOf(wanted[w].toLowerCase());
+          if (at < 0) { refusals.push([file, i + 1, "header is missing required columns"]); return { rows: [], dataRows: 0 }; }
+          idx[wanted[w]] = at;
+        }
+        continue;
+      }
+      dataRows++;
+      if (rec.length !== headerLen) { refusals.push([file, i + 1, "field count mismatch"]); continue; }
+      var picked = {};
+      for (var w2 = 0; w2 < wanted.length; w2++) picked[wanted[w2]] = rec[idx[wanted[w2]]];
+      rows.push({ line: i + 1, f: picked });
+    }
+    return { rows: rows, dataRows: dataRows };
+  }
+  function roundPct4(leak, gross) {
+    if (gross === 0) return 0;
+    var num = leak * 1000000, q = Math.floor(num / gross), r = num - q * gross;
+    if (2 * r >= gross) q += 1;
+    return q / 10000;
+  }
+
+  function audit(rosterCsv, payrollCsv, dials) {
+    dials = dials || {};
+    var finalDays = "finalDays" in dials ? dials.finalDays : 7;
+    var tol = "tolCents" in dials ? dials.tolCents : 25;
+    var spot = "spotCents" in dials ? dials.spotCents : 25000;
+
+    var refusals = [];
+    var rt = readTable(rosterCsv, ["Employee", "Name", "Role", "Hired", "Ended", "Rate", "Account"], "roster", refusals);
+    var pt = readTable(payrollCsv, ["Check", "Pay Date", "Period End", "Employee", "Name", "Hours", "OT", "Rate", "Gross", "Account"], "payroll", refusals);
+
+    // ---- roster: validate ----
+    var validR = [];
+    rt.rows.forEach(function (r) {
+      var f = r.f;
+      var id = f["Employee"].trim(), name = f["Name"].trim(), role = f["Role"].trim();
+      var hired = parseDate(f["Hired"]);
+      var endedRaw = f["Ended"].trim();
+      var ended = endedRaw === "" ? null : parseDate(endedRaw);
+      var rate = parseAmount(f["Rate"]);
+      var acct = parseAcct(f["Account"]);
+      if (!id) return refusals.push(["roster", r.line, "blank employee id"]);
+      if (!name) return refusals.push(["roster", r.line, "blank name"]);
+      if (!role) return refusals.push(["roster", r.line, "blank role"]);
+      if (hired === null) return refusals.push(["roster", r.line, "bad hired date"]);
+      if (endedRaw !== "" && ended === null) return refusals.push(["roster", r.line, "bad ended date"]);
+      if (ended !== null && ended < hired) return refusals.push(["roster", r.line, "ended before hired"]);
+      if (rate === null) return refusals.push(["roster", r.line, "bad rate"]);
+      if (acct === null) return refusals.push(["roster", r.line, "account is not 4 digits"]);
+      validR.push({ id: id, name: name, role: role, hired: hired, ended: ended, rate: rate, acct: acct, line: r.line });
+    });
+    var byId = {};
+    validR.forEach(function (e) { (byId[e.id] = byId[e.id] || []).push(e); });
+    var keptR = [], heldR = [];
+    Object.keys(byId).forEach(function (id) {
+      var g = byId[id];
+      g.sort(function (a, b) {
+        if (a.hired !== b.hired) return a.hired - b.hired;
+        if (a.name !== b.name) return a.name < b.name ? -1 : 1;
+        if (a.rate !== b.rate) return a.rate - b.rate;
+        return a.acct < b.acct ? -1 : a.acct > b.acct ? 1 : 0;
+      });
+      keptR.push(g[0]);
+      for (var i = 1; i < g.length; i++) heldR.push(g[i]);
+    });
+    keptR.sort(function (a, b) { return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; });
+    var roster = {};
+    keptR.forEach(function (e) { roster[e.id] = e; });
+
+    // ---- payroll: validate ----
+    var validP = [];
+    pt.rows.forEach(function (r) {
+      var f = r.f;
+      var id = f["Check"].trim(), emp = f["Employee"].trim(), name = f["Name"].trim();
+      var payd = parseDate(f["Pay Date"]), pend = parseDate(f["Period End"]);
+      var h = parseHours(f["Hours"], 12000), ot = parseHours(f["OT"], 6000);
+      var rate = parseAmount(f["Rate"]), gross = parseAmount(f["Gross"]);
+      var acct = parseAcct(f["Account"]);
+      if (!id) return refusals.push(["payroll", r.line, "blank check id"]);
+      if (payd === null) return refusals.push(["payroll", r.line, "bad pay date"]);
+      if (pend === null) return refusals.push(["payroll", r.line, "bad period end"]);
+      if (!emp) return refusals.push(["payroll", r.line, "blank employee id"]);
+      if (!name) return refusals.push(["payroll", r.line, "blank name"]);
+      if (h === null) return refusals.push(["payroll", r.line, "bad hours"]);
+      if (ot === null) return refusals.push(["payroll", r.line, "bad overtime hours"]);
+      if (h + ot === 0) return refusals.push(["payroll", r.line, "a paycheck with no hours"]);
+      if (rate === null) return refusals.push(["payroll", r.line, "bad rate"]);
+      if (gross === null) return refusals.push(["payroll", r.line, "bad gross"]);
+      if (acct === null) return refusals.push(["payroll", r.line, "account is not 4 digits"]);
+      validP.push({ id: id, payd: payd, pend: pend, emp: emp, name: name, h: h, ot: ot, rate: rate, gross: gross, acct: acct, line: r.line });
+    });
+    var pById = {};
+    validP.forEach(function (p) { (pById[p.id] = pById[p.id] || []).push(p); });
+    var keptP = [], heldP = [];
+    Object.keys(pById).forEach(function (id) {
+      var g = pById[id];
+      g.sort(function (a, b) {
+        if (a.payd !== b.payd) return a.payd - b.payd;
+        if (a.pend !== b.pend) return a.pend - b.pend;
+        if (a.emp !== b.emp) return a.emp < b.emp ? -1 : 1;
+        if (a.gross !== b.gross) return a.gross - b.gross;
+        return a.acct < b.acct ? -1 : a.acct > b.acct ? 1 : 0;
+      });
+      keptP.push(g[0]);
+      for (var i = 1; i < g.length; i++) heldP.push(g[i]);
+    });
+    keptP.sort(function (a, b) {
+      if (a.payd !== b.payd) return a.payd - b.payd;
+      return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+    }); // canonical check order
+
+    // duplicate periods: same employee + same period end — first in canonical order survives
+    var seenPeriod = {}, dupFlag = {};
+    keptP.forEach(function (p) {
+      var key = p.emp + "|" + p.pend;
+      if (seenPeriod[key]) dupFlag[p.id] = true;
+      else seenPeriod[key] = true;
+    });
+
+    // ---- ladder ----
+    var findings = [];
+    var ghost = 0, afterEnd = 0, beforeHire = 0, doublePaid = 0, rateUp = 0, mathUp = 0, owedStaff = 0;
+    var cnt = { ghost: 0, doublepaid: 0, afterend: 0, beforehire: 0, rateup: 0, ratedown: 0,
+                mathup: 0, mathdown: 0, acctchanged: 0, sharedaccounts: 0, spotlit: 0 };
+    var acctEmps = {};
+
+    keptP.forEach(function (p) {
+      (acctEmps[p.acct] = acctEmps[p.acct] || {})[p.emp] = true;
+      var e = roster[p.emp];
+      if (!e) {
+        ghost += p.gross; cnt.ghost++;
+        findings.push(["GHOST", p.id, p.emp, p.name, p.gross, {}]);
+        return;
+      }
+      if (dupFlag[p.id]) {
+        doublePaid += p.gross; cnt.doublepaid++;
+        findings.push(["DOUBLE PAID", p.id, p.emp, p.name, p.gross, {}]);
+        return;
+      }
+      if (e.ended !== null && p.pend > e.ended + finalDays) {
+        afterEnd += p.gross; cnt.afterend++;
+        findings.push(["PAID AFTER END", p.id, p.emp, p.name, p.gross, { daysAfter: p.pend - e.ended }]);
+        return;
+      }
+      if (p.pend < e.hired) {
+        beforeHire += p.gross; cnt.beforehire++;
+        findings.push(["PAID BEFORE HIRE", p.id, p.emp, p.name, p.gross, {}]);
+        return;
+      }
+      if (p.rate > e.rate + tol) {
+        var up = rateDiffMoney(p.h, p.ot, p.rate - e.rate);
+        rateUp += up; cnt.rateup++;
+        findings.push(["RATE UP", p.id, p.emp, p.name, up, { reg: p.rate, roster: e.rate }]);
+        return;
+      }
+      if (p.rate < e.rate - tol) {
+        var down = rateDiffMoney(p.h, p.ot, e.rate - p.rate);
+        owedStaff += down; cnt.ratedown++;
+        findings.push(["RATE DOWN", p.id, p.emp, p.name, down, { reg: p.rate, roster: e.rate }]);
+        return;
+      }
+      var exp = expectedGross(p.h, p.ot, p.rate);
+      if (p.gross > exp) {
+        var m = p.gross - exp;
+        mathUp += m; cnt.mathup++;
+        findings.push(["MATH UP", p.id, p.emp, p.name, m, {}]);
+        return;
+      }
+      if (p.gross < exp) {
+        var m2 = exp - p.gross;
+        owedStaff += m2; cnt.mathdown++;
+        findings.push(["MATH DOWN", p.id, p.emp, p.name, m2, {}]);
+        return;
+      }
+      if (p.acct !== e.acct) {
+        cnt.acctchanged++;
+        findings.push(["ACCOUNT CHANGED", p.id, p.emp, p.name, 0, { to: p.acct, roster: e.acct }]);
+      }
+    });
+
+    var shared = [];
+    Object.keys(acctEmps).sort().forEach(function (a) {
+      var emps = Object.keys(acctEmps[a]).sort();
+      if (emps.length >= 2) shared.push({ acct: a, emps: emps });
+    });
+    cnt.sharedaccounts = shared.length;
+
+    var spotTypes = { "GHOST": 1, "DOUBLE PAID": 1, "PAID AFTER END": 1, "PAID BEFORE HIRE": 1,
+                      "RATE UP": 1, "RATE DOWN": 1, "MATH UP": 1, "MATH DOWN": 1 };
+    findings.forEach(function (f) { if (spotTypes[f[0]] && f[4] >= spot) cnt.spotlit++; });
+
+    var grossPaid = 0;
+    keptP.forEach(function (p) { grossPaid += p.gross; });
+    var leak = ghost + afterEnd + beforeHire + doublePaid + rateUp + mathUp;
+    var leakPct = roundPct4(leak, grossPaid);
+    var banner = leak === 0 ? "GREEN" : (leakPct > 2.0 ? "RED" : "AMBER");
+
+    // ---- self-audit ----
+    var refR = refusals.filter(function (r) { return r[0] === "roster"; }).length;
+    var refP = refusals.filter(function (r) { return r[0] === "payroll"; }).length;
+    var refusalShareOk = (rt.dataRows === 0 || refR <= rt.dataRows * 0.10) &&
+                         (pt.dataRows === 0 || refP <= pt.dataRows * 0.10);
+    var leakSum = 0, shelfSum = 0;
+    findings.forEach(function (f) {
+      if (f[0] === "GHOST" || f[0] === "DOUBLE PAID" || f[0] === "PAID AFTER END" ||
+          f[0] === "PAID BEFORE HIRE" || f[0] === "RATE UP" || f[0] === "MATH UP") leakSum += f[4];
+      if (f[0] === "RATE DOWN" || f[0] === "MATH DOWN") shelfSum += f[4];
+    });
+    var tiesOk = leakSum === leak && shelfSum === owedStaff;
+    var conservationOk = (keptR.length + heldR.length + refR === rt.dataRows) &&
+                         (keptP.length + heldP.length + refP === pt.dataRows);
+    var shuffleOk = true;
+    if (!dials.__noShuffle) {
+      var sh = audit(shuffleCsv(rosterCsv, 7), shuffleCsv(payrollCsv, 11),
+                     { finalDays: finalDays, tolCents: tol, spotCents: spot, __noShuffle: true });
+      shuffleOk = sh.grossPaid === grossPaid && sh.leak === leak && sh.owedStaff === owedStaff &&
+                  sh.counts.ghost === cnt.ghost && sh.counts.doublepaid === cnt.doublepaid &&
+                  sh.counts.afterend === cnt.afterend && sh.counts.beforehire === cnt.beforehire &&
+                  sh.counts.rateup === cnt.rateup && sh.counts.ratedown === cnt.ratedown &&
+                  sh.counts.mathup === cnt.mathup && sh.counts.mathdown === cnt.mathdown &&
+                  sh.counts.spotlit === cnt.spotlit;
+    }
+    var trusted = refusalShareOk && tiesOk && conservationOk && shuffleOk;
+
+    var outFindings = findings.map(function (f) { return [f[0], f[1], f[2], f[3], f[4]]; });
+    outFindings.sort(function (a, b) {
+      if (a[0] !== b[0]) return a[0] < b[0] ? -1 : 1;
+      return a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0;
+    });
+
+    return {
+      grossPaid: grossPaid, leak: leak, leakPct: leakPct,
+      ghost: ghost, afterEnd: afterEnd, beforeHire: beforeHire, doublePaid: doublePaid,
+      rateUp: rateUp, mathUp: mathUp, owedStaff: owedStaff,
+      banner: trusted ? banner : "WITHHELD",
+      counts: { ghost: cnt.ghost, doublepaid: cnt.doublepaid, afterend: cnt.afterend,
+                beforehire: cnt.beforehire, rateup: cnt.rateup, ratedown: cnt.ratedown,
+                mathup: cnt.mathup, mathdown: cnt.mathdown, acctchanged: cnt.acctchanged,
+                sharedaccounts: cnt.sharedaccounts, spotlit: cnt.spotlit,
+                refusedRoster: refR, refusedPayroll: refP, heldRoster: heldR.length,
+                heldPayroll: heldP.length, keptRoster: keptR.length, keptPayroll: keptP.length },
+      findings: trusted ? outFindings : [],
+      audit: { refusalShareOk: refusalShareOk, tiesOk: tiesOk, conservationOk: conservationOk,
+               shuffleOk: shuffleOk, trusted: trusted },
+      _detail: trusted ? { findings: findings, shared: shared, refusals: refusals,
+                           held: { roster: heldR.map(function (e) { return e.id; }),
+                                   payroll: heldP.map(function (p) { return p.id; }) },
+                           roster: keptR.map(function (e) { return [e.id, e.name, e.role, e.hired, e.ended, e.rate, e.acct]; }) }
+                         : { findings: [], shared: [], refusals: refusals, held: { roster: [], payroll: [] }, roster: [] }
+    };
+  }
+
+  function shuffleCsv(text, seed) {
+    var lines = String(text).replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n")
+      .filter(function (l) { return l.trim() !== ""; });
+    if (lines.length < 3) return text;
+    var head = lines[0], rows = lines.slice(1);
+    var s = seed >>> 0;
+    function rnd() { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }
+    for (var i = rows.length - 1; i > 0; i--) {
+      var j = Math.floor(rnd() * (i + 1));
+      var t = rows[i]; rows[i] = rows[j]; rows[j] = t;
+    }
+    return [head].concat(rows).join("\n");
+  }
+
+  var ENGINE = { audit: audit, version: "1.0.0" };
+  if (typeof module !== "undefined" && module.exports) module.exports = ENGINE;
+  root.ENGINE = ENGINE;
+})(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+<script>
+var SAMPLE = { roster: "Employee,Name,Role,Hired,Ended,Rate,Account\nE-001,Carmen Whitfield,Supervisor,2021-03-08,,24.50,3318\nE-002,Michael Okafor,Crew Lead,2022-07-11,,21.00,5527\nE-003,Anika Raman,Cleaner,2023-01-16,,17.25,8841\nE-004,Dustin Hale,Cleaner,2024-05-20,2026-04-10,16.75,2206\nE-005,Rosa Jimenez,Cleaner,2020-11-02,2026-08-14,18.00,9154\nE-006,Silas Teague,Floor Tech,2022-02-21,,19.50,4473\nE-007,Alma Fletcher,Cleaner,2023-09-05,,16.75,7730\nE-003,Anika Raman,Cleaner,2023-01-16,,18.00,8841\nE-008,Wes Pruitt,Cleaner,2025-06-09,,16.25,1992\nE-009,Keisha Bell,Office Admin,2021-08-30,,22.00,6089\nE-010,Victor Sandoval,Window Crew,2022-10-17,,20.25,3845\nE-011,Greta Moss,Cleaner,2024-01-22,,17.00,5566\nE-012,Harold Quinn,Night Crew,2019-04-15,,19.75,2378\nE-013,Tasha Reed,Cleaner,2025-03-10,,16.50,8014\nE-014,Gavin Ortiz,Crew Lead,2023-04-03,,20.50,7210\nE-015,Noor Haddad,Cleaner,2024-08-19,,16.75,4152\nE-016,Pete Lindqvist,Floor Tech,2021-12-06,,19.00,6617\nE-017,June Castellano,Cleaner,2026-06-15,,16.25,3327\nE-018,Omar Diallo,Cleaner,2022-05-16,,17.50,5201\nE-019,Bree Hollis,Weekend Crew,2025-10-06,,16.00,7684\n", payroll: "Check,Pay Date,Period End,Employee,Name,Hours,OT,Rate,Gross,Account\nK-0001,2025-12-12,2025-12-07,E-001,Carmen Whitfield,79,0,24.50,1935.50,3318\nK-0002,2025-12-12,2025-12-07,E-002,Mike Okafor,75,0,21.00,1575.00,5527\nK-0003,2025-12-12,2025-12-07,E-003,Anika Raman,76,0,17.25,1311.00,8841\nK-0004,2025-12-12,2025-12-07,E-004,Dustin Hale,65.5,0,16.75,1097.13,2206\nK-0005,2025-12-12,2025-12-07,E-005,Rosa Jimenez,72.5,0,18.00,1305.00,9154\nK-0006,2025-12-12,2025-12-07,E-006,Silas Teague,79.5,4.5,19.50,1681.88,4473\nK-0007,2025-12-12,2025-12-07,E-007,Alma  Fletcher,74.5,0,16.75,1247.88,7730\nK-0008,2025-12-12,2025-12-07,E-008,Wes Pruitt,66,0,16.25,1072.50,1992\nK-0009,2025-12-12,2025-12-07,E-009,Keisha Bell,80,0,22.00,1760.00,6089\nK-0010,2025-12-12,2025-12-07,E-010,Victor Sandoval,77,0,20.25,1559.25,3845\nK-0011,2025-12-12,2025-12-07,E-011,Greta Moss,70,0,17.00,1190.00,5566\nK-0012,2025-12-12,2025-12-07,E-012,Harold Quinn,75,0,19.75,1481.25,2378\nK-0013,2025-12-12,2025-12-07,E-013,Tasha Reed,73.5,0,16.50,1212.75,8014\nK-0014,2025-12-12,2025-12-07,E-014,Gavin Ortiz,74,0,20.50,1517.00,7210\nK-0015,2025-12-12,2025-12-07,E-015,Noor Haddad,62,0,16.75,1038.50,4152\nK-0016,2025-12-12,2025-12-07,E-016,Pete Lindqvist,77,0,19.00,1463.00,6617\nK-0017,2025-12-12,2025-12-07,E-018,Omar Diallo,71,0,17.50,1242.50,5201\nK-0018,2025-12-12,2025-12-07,E-019,Bree Hollis,64.5,0,16.00,1032.00,7684\nK-0019,2025-12-26,2025-12-21,E-001,Carmen Whitfield,79,0,24.50,1935.50,3318\nK-0020,2025-12-26,2025-12-21,E-002,Mike Okafor,76,0,21.00,1596.00,5527\nK-0021,2025-12-26,2025-12-21,E-003,Anika Raman,71.5,0,17.25,1233.38,8841\nK-0022,2025-12-26,2025-12-21,E-004,Dustin Hale,58,0,16.75,971.50,2206\nK-0023,2025-12-26,2025-12-21,E-005,Rosa Jimenez,70.5,0,18.00,1269.00,9154\nK-0024,2025-12-26,2025-12-21,E-006,Silas Teague,77,0,19.50,1501.50,4473\nK-0025,2025-12-26,2025-12-21,E-007,Alma  Fletcher,61,0,16.75,1021.75,7730\nK-0026,2025-12-26,2025-12-21,E-008,Wes Pruitt,70,0,16.25,1137.50,1992\nK-0027,2025-12-26,2025-12-21,E-009,Keisha Bell,80,0,22.00,1760.00,6089\nK-0028,2025-12-26,2025-12-21,E-010,Victor Sandoval,74.5,0,20.25,1508.63,3845\nK-0029,2025-12-26,2025-12-21,E-011,Greta Moss,70,0,17.00,1190.00,5566\nK-0030,2025-12-26,2025-12-21,E-012,Harold Quinn,73.5,0,19.75,1451.63,2378\nK-0031,2025-12-26,2025-12-21,E-013,Tasha Reed,72.5,0,16.50,1196.25,8014\nK-0032,2025-12-26,2025-12-21,E-014,Gavin Ortiz,77,0,20.50,1578.50,7210\nK-0033,2025-12-26,2025-12-21,E-015,Noor Haddad,62,0,16.75,1038.50,4152\nK-0034,2025-12-26,2025-12-21,E-016,Pete Lindqvist,76,0,19.00,1444.00,6617\nK-0035,2025-12-26,2025-12-21,E-018,Omar Diallo,64.5,0,17.50,1128.75,5201\nK-0036,2025-12-26,2025-12-21,E-019,Bree Hollis,61.5,0,16.00,984.00,7684\nK-0037,2026-01-09,2026-01-04,E-001,Carmen Whitfield,77.5,0,24.50,1898.75,3318\nK-0038,2026-01-09,2026-01-04,E-002,Mike Okafor,76,4,21.00,1722.00,5527\nK-0039,2026-01-09,2026-01-04,E-003,Anika Raman,73.5,0,17.25,1267.88,8841\nK-0040,2026-01-09,2026-01-04,E-004,Dustin Hale,68.5,0,16.75,1147.38,2206\nK-0041,2026-01-09,2026-01-04,E-005,Rosa Jimenez,72.5,0,18.00,1305.00,9154\nK-0042,2026-01-09,2026-01-04,E-006,Silas Teague,73,6,19.50,1599.00,4473\nK-0043,2026-01-09,2026-01-04,E-007,Alma  Fletcher,75,0,16.75,1256.25,7730\nK-0044,2026-01-09,2026-01-04,E-008,Wes Pruitt,68.5,0,16.25,1113.13,1992\nK-0045,2026-01-09,2026-01-04,E-009,Keisha Bell,80,0,22.00,1760.00,6089\nK-0046,2026-01-09,2026-01-04,E-010,Victor Sandoval,72.5,0,20.25,1468.13,3845\nK-0047,2026-01-09,2026-01-04,E-011,Greta Moss,69.5,0,17.00,1181.50,5566\nK-0048,2026-01-09,2026-01-04,E-012,Harold Quinn,75.5,0,19.75,1491.13,2378\nK-0049,2026-01-09,2026-01-04,E-013,Tasha Reed,73.5,0,16.50,1212.75,8014\nK-0050,2026-01-09,2026-01-04,E-014,Gavin Ortiz,75,0,20.50,1537.50,7210\nK-0051,2026-01-09,2026-01-04,E-015,Noor Haddad,64,0,16.75,1072.00,4152\nK-0052,2026-01-09,2026-01-04,E-016,Pete Lindqvist,74,0,19.00,1406.00,6617\nK-0053,2026-01-09,2026-01-04,E-018,Omar Diallo,64,0,17.50,1120.00,5201\nK-0054,2026-01-09,2026-01-04,E-019,Bree Hollis,68,0,16.00,1088.00,7684\nK-0055,2026-01-23,2026-01-18,E-001,Carmen Whitfield,78,2,24.50,1984.50,3318\nK-0056,2026-01-23,2026-01-18,E-002,Mike Okafor,79,0,21.00,1659.00,5527\nK-0057,2026-01-23,2026-01-18,E-003,Anika Raman,71,0,17.25,1224.75,8841\nK-0058,2026-01-23,2026-01-18,E-004,Dustin Hale,68.5,0,16.75,1147.38,2206\nK-0059,2026-01-23,2026-01-18,E-005,Rosa Jimenez,66,0,18.00,1188.00,9154\nK-0060,2026-01-23,2026-01-18,E-006,Silas Teague,80,0,19.50,1560.00,4473\nK-0061,2026-01-23,2026-01-18,E-007,Alma  Fletcher,69.5,0,16.75,1164.13,7730\nK-0062,2026-01-23,2026-01-18,E-008,Wes Pruitt,70.5,0,16.25,1145.63,1992\nK-0063,2026-01-23,2026-01-18,E-009,Keisha Bell,80,0,22.00,1760.00,6089\nK-0064,2026-01-23,2026-01-18,E-010,Victor Sandoval,71,0,20.25,1437.75,3845\nK-0065,2026-01-23,2026-01-18,E-011,Greta Moss,71,0,17.00,1207.00,5566\nK-0066,2026-01-23,2026-01-18,E-012,Harold Quinn,76,0,19.75,1501.00,2378\nK-0067,2026-01-23,2026-01-18,E-013,Tasha Reed,72.5,0,16.50,1196.25,8014\nK-0068,2026-01-23,2026-01-18,E-014,Gavin Ortiz,77.5,0,20.50,1588.75,7210\nK-0069,2026-01-23,2026-01-18,E-015,Noor Haddad,60,0,16.75,1005.00,4152\nK-0070,2026-01-23,2026-01-18,E-016,Pete Lindqvist,74,0,19.00,1406.00,6617\nK-0071,2026-01-23,2026-01-18,E-018,Omar Diallo,68.5,0,16.75,1147.38,5201\nK-0072,2026-01-23,2026-01-18,E-019,Bree Hollis,60,0,16.00,960.00,7684\nK-0073,2026-02-06,2026-02-01,E-001,Carmen Whitfield,78.5,0,24.50,1923.25,3318\nK-0074,2026-02-06,2026-02-01,E-002,Mike Okafor,77,0,21.00,1617.00,5527\nK-0075,2026-02-06,2026-02-01,E-003,Anika Raman,74.5,0,17.25,1285.13,8841\nK-0076,2026-02-06,2026-02-01,E-004,Dustin Hale,63,0,16.75,1055.25,2206\nK-0077,2026-02-06,2026-02-01,E-005,Rosa Jimenez,66.5,0,18.00,1197.00,9154\nK-0078,2026-02-06,2026-02-01,E-006,Silas Teague,79.5,6,19.50,1725.75,4473\nK-0079,2026-02-06,2026-02-01,E-007,Alma  Fletcher,70,0,16.75,1172.50,7730\nK-0080,2026-02-06,2026-02-01,E-008,Wes Pruitt,66,0,16.25,1072.50,1992\nK-0081,2026-02-06,2026-02-01,E-009,Keisha Bell,80,0,22.00,1760.00,6089\nK-0082,2026-02-06,2026-02-01,E-010,Victor Sandoval,71.5,0,20.25,1447.88,3845\nK-0083,2026-02-06,2026-02-01,E-011,Greta Moss,67,0,17.00,1139.00,5566\nK-0084,2026-02-06,2026-02-01,E-012,Harold Quinn,76,0,19.75,1501.00,2378\nK-0085,2026-02-06,2026-02-01,E-013,Tasha Reed,69,0,16.50,1138.50,8014\nK-0086,2026-02-06,2026-02-01,E-014,Gavin Ortiz,75,0,20.50,1537.50,7210\nK-0087,2026-02-06,2026-02-01,E-015,Noor Haddad,60.5,0,16.75,1013.38,4152\nK-0088,2026-02-06,2026-02-01,E-016,Pete Lindqvist,72.5,0,19.00,1377.50,6617\nK-0089,2026-02-06,2026-02-01,E-018,Omar Diallo,71,0,16.75,1189.25,5201\nK-0090,2026-02-06,2026-02-01,E-019,Bree Hollis,65,0,16.00,1040.00,7684\nK-0091,2026-02-20,2026-02-15,E-001,Carmen Whitfield,79.5,0,24.50,1947.75,3318\nK-0092,2026-02-20,2026-02-15,E-002,Mike Okafor,79.5,0,21.00,1669.50,5527\nK-0093,2026-02-20,2026-02-15,E-003,Anika Raman,76,0,17.25,1311.00,8841\nK-0094,2026-02-20,2026-02-15,E-004,Dustin Hale,69,0,16.75,1155.75,2206\nK-0095,2026-02-20,2026-02-15,E-005,Rosa Jimenez,70,0,18.00,1260.00,9154\nK-0096,2026-02-20,2026-02-15,E-006,Silas Teague,76,0,19.50,1482.00,4473\nK-0097,2026-02-20,2026-02-15,E-007,Alma  Fletcher,67,0,16.75,1122.25,7730\nK-0098,2026-02-20,2026-02-15,E-008,Wes Pruitt,68,0,16.25,1105.00,1992\nK-0099,2026-02-20,2026-02-15,E-009,Keisha Bell,80,0,22.00,1760.00,6089\nK-0100,2026-02-20,2026-02-15,E-010,Victor Sandoval,77,0,20.25,1559.25,3845\nK-0101,2026-02-20,2026-02-15,E-011,Greta Moss,68.5,0,17.00,1164.50,5566\nK-0102,2026-02-20,2026-02-15,E-012,Harold Quinn,73.5,0,19.75,1451.63,2378\nK-0103,2026-02-20,2026-02-15,E-013,Tasha Reed,68.5,0,16.50,1130.25,8014\nK-0104,2026-02-20,2026-02-15,E-014,Gavin Ortiz,72,0,20.50,1476.00,7210\nK-0105,2026-02-20,2026-02-15,E-015,Noor Haddad,67,0,16.75,1122.25,4152\nK-0106,2026-02-20,2026-02-15,E-016,Pete Lindqvist,73.5,0,19.00,1396.50,6617\nK-0107,2026-02-20,2026-02-15,E-018,Omar Diallo,71,0,16.75,1189.25,5201\nK-0108,2026-02-20,2026-02-15,E-019,Bree Hollis,59.5,0,16.00,952.00,7684\nK-0109,2026-03-06,2026-03-01,E-001,Carmen Whitfield,78,0,24.50,1911.00,3318\nK-0110,2026-03-06,2026-03-01,E-002,Mike Okafor,77,0,21.00,1617.00,5527\nK-0111,2026-03-06,2026-03-01,E-003,Anika Raman,64,0,17.25,1104.00,8841\nK-0112,2026-03-06,2026-03-01,E-004,Dustin Hale,61,0,16.75,1021.75,2206\nK-0113,2026-03-06,2026-03-01,E-005,Rosa Jimenez,64,0,18.00,1152.00,9154\nK-0114,2026-03-06,2026-03-01,E-006,Silas Teague,79.5,8,19.50,1784.25,4473\nK-0115,2026-03-06,2026-03-01,E-007,Alma  Fletcher,68,0,16.75,1139.00,7730\nK-0116,2026-03-06,2026-03-01,E-008,Wes Pruitt,68.5,0,16.25,1113.13,1992\nK-0117,2026-03-06,2026-03-01,E-009,Keisha Bell,80,0,22.00,1760.00,6089\nK-0118,2026-03-06,2026-03-01,E-010,Victor Sandoval,71.5,0,20.25,1447.88,3845\nK-0119,2026-03-06,2026-03-01,E-011,Greta Moss,72,0,17.00,1224.00,5566\nK-0120,2026-03-06,2026-03-01,E-012,Harold Quinn,72,0,19.75,1422.00,2378\nK-0121,2026-03-06,2026-03-01,E-013,Tasha Reed,74,0,16.50,1221.00,8014\nK-0122,2026-03-06,2026-03-01,E-014,Gavin Ortiz,76.5,0,20.50,1568.25,7210\nK-0123,2026-03-06,2026-03-01,E-015,Noor Haddad,67.5,0,16.75,1130.63,4152\nK-0124,2026-03-06,2026-03-01,E-016,Pete Lindqvist,76,0,19.00,1444.00,6617\nK-0125,2026-03-06,2026-03-01,E-018,Omar Diallo,63,0,16.75,1055.25,5201\nK-0126,2026-03-06,2026-03-01,E-019,Bree Hollis,67.5,0,16.00,1080.00,7684\nK-0127,2026-03-20,2026-03-15,E-001,Carmen Whitfield,78,0,24.50,1911.00,3318\nK-0128,2026-03-20,2026-03-15,E-002,Mike Okafor,79.5,4,21.00,1795.50,5527\nK-0129,2026-03-20,2026-03-15,E-003,Anika Raman,66,0,17.25,1138.50,8841\nK-0130,2026-03-20,2026-03-15,E-004,Dustin Hale,63,0,16.75,1055.25,2206\nK-0131,2026-03-20,2026-03-15,E-005,Rosa Jimenez,66,0,18.00,1188.00,9154\nK-0132,2026-03-20,2026-03-15,E-006,Silas Teague,77,0,19.50,1501.50,4473\nK-0133,2026-03-20,2026-03-15,E-007,Alma  Fletcher,63.5,0,16.75,1063.63,7730\nK-0134,2026-03-20,2026-03-15,E-008,Wes Pruitt,74,0,16.25,1202.50,1992\nK-0135,2026-03-20,2026-03-15,E-009,Keisha Bell,80,0,22.00,1760.00,6089\nK-0136,2026-03-20,2026-03-15,E-010,Victor Sandoval,71,0,20.25,1437.75,3845\nK-0137,2026-03-20,2026-03-15,E-011,Greta Moss,70,0,17.00,1190.00,5566\nK-0138,2026-03-20,2026-03-15,E-012,Harold Quinn,76.5,0,19.75,1510.88,2378\nK-0139,2026-03-20,2026-03-15,E-013,Tasha Reed,73,0,16.50,1204.50,8014\nK-0140,2026-03-20,2026-03-15,E-014,Gavin Ortiz,72.5,0,20.50,1486.25,7210\nK-0141,2026-03-20,2026-03-15,E-015,Noor Haddad,66,0,16.75,1105.50,4152\nK-0142,2026-03-20,2026-03-15,E-016,Pete Lindqvist,75.5,0,19.00,1434.50,6617\nK-0143,2026-03-20,2026-03-15,E-018,Omar Diallo,67,0,17.50,1172.50,5201\nK-0144,2026-03-20,2026-03-15,E-019,Bree Hollis,66,0,16.00,1056.00,7684\nK-0145,2026-04-03,2026-03-29,E-001,Carmen Whitfield,80,0,24.50,1960.00,3318\nK-0146,2026-04-03,2026-03-29,E-002,Mike Okafor,78,0,21.00,1638.00,5527\nK-0147,2026-04-03,2026-03-29,E-003,Anika Raman,66.5,0,17.25,1147.13,8841\nK-0148,2026-04-03,2026-03-29,E-004,Dustin Hale,67,0,16.75,1122.25,2206\nK-0149,2026-04-03,2026-03-29,E-005,Rosa Jimenez,69.5,0,18.00,1251.00,9154\nK-0150,2026-04-03,2026-03-29,E-006,Silas Teague,73,8,19.50,1657.50,4473\nK-0151,2026-04-03,2026-03-29,E-007,Alma  Fletcher,72.5,0,16.75,1214.38,7730\nK-0152,2026-04-03,2026-03-29,E-008,Wes Pruitt,70.5,0,16.25,1145.63,1992\nK-0153,2026-04-03,2026-03-29,E-009,Keisha Bell,80,3,22.00,1859.00,6089\nK-0154,2026-04-03,2026-03-29,E-010,Victor Sandoval,75.5,0,20.25,1528.88,3845\nK-0155,2026-04-03,2026-03-29,E-011,Greta Moss,73,0,17.00,1241.00,5566\nK-0156,2026-04-03,2026-03-29,E-012,Harold Quinn,73.5,0,19.75,1451.63,2378\nK-0157,2026-04-03,2026-03-29,E-013,Tasha Reed,71.5,0,16.50,1179.75,8014\nK-0158,2026-04-03,2026-03-29,E-014,Gavin Ortiz,72.5,0,20.50,1486.25,7210\nK-0159,2026-04-03,2026-03-29,E-015,Noor Haddad,61,0,16.75,1021.75,4152\nK-0160,2026-04-03,2026-03-29,E-016,Pete Lindqvist,73.5,0,19.00,1396.50,6617\nK-0161,2026-04-03,2026-03-29,E-018,Omar Diallo,67,0,17.50,1172.50,5201\nK-0162,2026-04-03,2026-03-29,E-019,Bree Hollis,65,0,16.00,1040.00,7684\nK-0163,2026-04-17,2026-04-12,E-001,Carmen Whitfield,77,0,24.50,1886.50,3318\nK-0164,2026-04-17,2026-04-12,E-002,Mike Okafor,78.5,0,21.00,1648.50,5527\nK-0165,2026-04-17,2026-04-12,E-003,Anika Raman,66.5,0,17.25,1147.13,8841\nK-0166,2026-04-17,2026-04-12,E-004,Dustin Hale,56,0,16.75,938.00,2206\nK-0167,2026-04-17,2026-04-12,E-005,Rosa Jimenez,71.5,0,18.00,1287.00,9154\nK-0168,2026-04-17,2026-04-12,E-006,Silas Teague,75,0,19.50,1462.50,4473\nK-0169,2026-04-17,2026-04-12,E-007,Alma  Fletcher,67.5,0,16.75,1130.63,7730\nK-0170,2026-04-17,2026-04-12,E-008,Wes Pruitt,69,0,16.25,1121.25,1992\nK-0171,2026-04-17,2026-04-12,E-009,Keisha Bell,80,0,22.00,1760.00,6089\nK-0172,2026-04-17,2026-04-12,E-010,Victor Sandoval,73.5,0,20.25,1488.38,3845\nK-0173,2026-04-17,2026-04-12,E-011,Greta Moss,73,0,17.00,1241.00,5566\nK-0174,2026-04-17,2026-04-12,E-012,Harold Quinn,75,0,19.75,1481.25,2378\nK-0175,2026-04-17,2026-04-12,E-013,Tasha Reed,72,0,16.50,1188.00,8014\nK-0176,2026-04-17,2026-04-12,E-014,Gavin Ortiz,75.5,0,20.50,1547.75,7210\nK-0177,2026-04-17,2026-04-12,E-015,Noor Haddad,67.5,0,16.75,1130.63,4152\nK-0178,2026-04-17,2026-04-12,E-016,Pete Lindqvist,72.5,0,19.00,1377.50,6617\nK-0179,2026-04-17,2026-04-12,E-018,Omar Diallo,72,0,17.50,1260.00,5201\nK-0180,2026-04-17,2026-04-12,E-019,Bree Hollis,64,0,16.00,1024.00,7684\nK-0181,2026-05-01,2026-04-26,E-001,Carmen Whitfield,77,2,24.50,1960.00,3318\nK-0182,2026-05-01,2026-04-26,E-002,Mike Okafor,77.5,0,21.00,1627.50,5527\nK-0183,2026-05-01,2026-04-26,E-003,Anika Raman,70,0,17.25,1207.50,8841\nK-0184,2026-05-01,2026-04-26,E-004,Dustin Hale,60,0,16.75,1005.00,2206\nK-0185,2026-05-01,2026-04-26,E-005,Rosa Jimenez,67.5,0,18.00,1215.00,9154\nK-0186,2026-05-01,2026-04-26,E-006,Silas Teague,72.5,4.5,19.50,1545.38,4473\nK-0187,2026-05-01,2026-04-26,E-007,Alma  Fletcher,74.5,0,16.75,1247.88,7730\nK-0188,2026-05-01,2026-04-26,E-008,Wes Pruitt,69,0,16.25,1121.25,1992\nK-0189,2026-05-01,2026-04-26,E-009,Keisha Bell,80,0,22.00,1760.00,6089\nK-0190,2026-05-01,2026-04-26,E-010,Victor Sandoval,76,0,20.75,1577.00,3845\nK-0191,2026-05-01,2026-04-26,E-011,Greta Moss,72,0,17.00,1224.00,5566\nK-0192,2026-05-01,2026-04-26,E-012,Harold Quinn,75.5,0,19.75,1491.13,2378\nK-0193,2026-05-01,2026-04-26,E-013,Tasha Reed,68.5,0,16.50,1130.25,8014\nK-0194,2026-05-01,2026-04-26,E-014,Gavin Ortiz,77,0,20.50,1578.50,7210\nK-0195,2026-05-01,2026-04-26,E-015,Noor Haddad,72,0,16.75,1206.00,4152\nK-0196,2026-05-01,2026-04-26,E-016,Pete Lindqvist,73.5,0,19.00,1396.50,6617\nK-0197,2026-05-01,2026-04-26,E-018,Omar Diallo,67.5,0,17.50,1181.25,5201\nK-0198,2026-05-01,2026-04-26,E-019,Bree Hollis,62,0,16.00,992.00,7684\nK-0199,2026-05-15,2026-05-10,E-001,Carmen Whitfield,80,0,24.50,1960.00,3318\nK-0200,2026-05-15,2026-05-10,E-002,Mike Okafor,79.5,0,21.00,1669.50,5527\nK-0201,2026-05-15,2026-05-10,E-003,Anika Raman,68,0,17.25,1173.00,8841\nK-0202,2026-05-15,2026-05-10,E-004,Dustin Hale,60,0,16.75,1005.00,2206\nK-0203,2026-05-15,2026-05-10,E-005,Rosa Jimenez,66.5,0,18.00,1197.00,9154\nK-0204,2026-05-15,2026-05-10,E-006,Silas Teague,74.5,0,19.50,1452.75,4473\nK-0205,2026-05-15,2026-05-10,E-007,Alma  Fletcher,68.5,0,16.75,1147.38,7730\nK-0206,2026-05-15,2026-05-10,E-008,Wes Pruitt,73.5,0,16.25,1194.38,1992\nK-0207,2026-05-15,2026-05-10,E-009,Keisha Bell,80,0,22.00,1760.00,6089\nK-0208,2026-05-15,2026-05-10,E-010,Victor Sandoval,78,0,20.75,1618.50,3845\nK-0209,2026-05-15,2026-05-10,E-011,Greta Moss,68.5,0,17.00,1164.50,5566\nK-0210,2026-05-15,2026-05-10,E-012,Harold Quinn,76.5,0,19.75,1510.88,2378\nK-0211,2026-05-15,2026-05-10,E-013,Tasha Reed,68.5,0,16.50,1130.25,8014\nK-0212,2026-05-15,2026-05-10,E-014,Gavin Ortiz,72.5,0,20.50,1486.25,7210\nK-0213,2026-05-15,2026-05-10,E-015,Noor Haddad,68,0,16.75,1139.00,4152\nK-0214,2026-05-15,2026-05-10,E-016,Pete Lindqvist,70.5,0,19.00,1339.50,6617\nK-0215,2026-05-15,2026-05-10,E-018,Omar Diallo,67.5,0,17.50,1181.25,5201\nK-0216,2026-05-15,2026-05-10,E-019,Bree Hollis,58,0,16.00,928.00,7684\nK-0217,2026-05-29,2026-05-24,E-001,Carmen Whitfield,79,0,24.50,1935.50,3318\nK-0218,2026-05-29,2026-05-24,E-002,Mike Okafor,79.5,4,21.00,1795.50,5527\nK-0219,2026-05-29,2026-05-24,E-003,Anika Raman,65.5,0,17.25,1129.88,8841\nK-0220,2026-05-29,2026-05-24,E-004,Dustin Hale,60,0,16.75,1005.00,2206\nK-0221,2026-05-29,2026-05-24,E-005,Rosa Jimenez,65,0,18.00,1170.00,9154\nK-0222,2026-05-29,2026-05-24,E-006,Silas Teague,72.5,8,19.50,1647.75,4473\nK-0223,2026-05-29,2026-05-24,E-007,Alma  Fletcher,73,0,16.75,1222.75,7730\nK-0224,2026-05-29,2026-05-24,E-008,Wes Pruitt,71.5,0,16.25,1161.88,1992\nK-0225,2026-05-29,2026-05-24,E-009,Keisha Bell,80,0,22.00,1760.00,6089\nK-0226,2026-05-29,2026-05-24,E-010,Victor Sandoval,77.5,0,20.75,1608.13,3845\nK-0227,2026-05-29,2026-05-24,E-011,Greta Moss,71,0,17.00,1207.00,5566\nK-0228,2026-05-29,2026-05-24,E-012,Harold Quinn,77,0,19.75,1520.75,2378\nK-0229,2026-05-29,2026-05-24,E-013,Tasha Reed,69,0,16.50,1138.50,8014\nK-0230,2026-05-29,2026-05-24,E-014,Gavin Ortiz,73,0,20.50,1496.50,7210\nK-0231,2026-05-29,2026-05-24,E-015,Noor Haddad,66,0,16.75,1105.50,4152\nK-0232,2026-05-29,2026-05-24,E-016,Pete Lindqvist,73,0,19.00,1387.00,6617\nK-0233,2026-05-29,2026-05-24,E-018,Omar Diallo,70.5,0,17.50,1233.75,5201\nK-0234,2026-05-29,2026-05-24,E-019,Bree Hollis,64.5,0,16.00,1032.00,7684\nK-0235,2026-06-12,2026-06-07,E-001,Carmen Whitfield,80,0,24.50,1960.00,3318\nK-0236,2026-06-12,2026-06-07,E-002,Mike Okafor,75,0,21.00,1575.00,5527\nK-0237,2026-06-12,2026-06-07,E-003,Anika Raman,69,0,17.25,1190.25,8841\nK-0238,2026-06-12,2026-06-07,E-004,Dustin Hale,60,0,16.75,1005.00,2206\nK-0239,2026-06-12,2026-06-07,E-005,Rosa Jimenez,65,0,18.00,1170.00,9154\nK-0240,2026-06-12,2026-06-07,E-006,Silas Teague,73,0,19.50,1423.50,4473\nK-0241,2026-06-12,2026-06-07,E-007,Alma  Fletcher,64.5,0,16.75,1080.38,7730\nK-0242,2026-06-12,2026-06-07,E-008,Wes Pruitt,69.5,0,16.25,1129.38,1992\nK-0243,2026-06-12,2026-06-07,E-009,Keisha Bell,80,0,22.00,1760.00,6089\nK-0244,2026-06-12,2026-06-07,E-010,Victor Sandoval,72,0,20.75,1494.00,3845\nK-0245,2026-06-12,2026-06-07,E-011,Greta Moss,69,0,17.00,1173.00,5566\nK-0246,2026-06-12,2026-06-07,E-012,Harold Quinn,74.5,0,19.75,1471.38,2378\nK-0247,2026-06-12,2026-06-07,E-013,Tasha Reed,70.5,0,16.50,1163.25,8014\nK-0248,2026-06-12,2026-06-07,E-014,Gavin Ortiz,78,0,20.50,1599.00,7210\nK-0249,2026-06-12,2026-06-07,E-015,Noor Haddad,72,0,16.75,1206.00,4152\nK-0250,2026-06-12,2026-06-07,E-016,Pete Lindqvist,71.5,0,19.00,1358.50,6617\nK-0251,2026-06-12,2026-06-07,E-017,June Castellano,50,0,16.25,812.50,3327\nK-0252,2026-06-12,2026-06-07,E-018,Omar Diallo,72,0,17.50,1260.00,5201\nK-0253,2026-06-12,2026-06-07,E-019,Bree Hollis,62.5,0,16.00,1000.00,7684\nK-0254,2026-06-26,2026-06-21,E-001,Carmen Whitfield,79.5,0,24.50,1947.75,3318\nK-0255,2026-06-26,2026-06-21,E-002,Mike Okafor,75.5,0,21.00,1585.50,5527\nK-0256,2026-06-26,2026-06-21,E-003,Anika Raman,74.5,0,17.25,1285.13,8841\nK-0257,2026-06-26,2026-06-21,E-004,Dustin Hale,60,0,16.75,1005.00,2206\nK-0258,2026-06-26,2026-06-21,E-005,Rosa Jimenez,67,0,18.00,1206.00,9154\nK-0259,2026-06-26,2026-06-21,E-006,Silas Teague,72,8,19.50,1638.00,4473\nK-0260,2026-06-26,2026-06-21,E-007,Alma  Fletcher,68.5,0,16.75,1147.38,7730\nK-0261,2026-06-26,2026-06-21,E-008,Wes Pruitt,72,0,16.25,1170.00,1992\nK-0262,2026-06-26,2026-06-21,E-009,Keisha Bell,80,0,22.00,1760.00,6089\nK-0263,2026-06-26,2026-06-21,E-010,Victor Sandoval,70.5,0,20.75,1462.88,3845\nK-0264,2026-06-26,2026-06-21,E-011,Greta Moss,68.5,0,17.00,1164.50,5566\nK-0265,2026-06-26,2026-06-21,E-012,Harold Quinn,72.5,0,19.75,1431.88,2378\nK-0266,2026-06-26,2026-06-21,E-013,Tasha Reed,70,0,16.50,1155.00,8014\nK-0267,2026-06-26,2026-06-21,E-014,Gavin Ortiz,75,0,20.50,1537.50,7210\nK-0268,2026-06-26,2026-06-21,E-015,Noor Haddad,60,0,16.75,1005.00,4152\nK-0269,2026-06-26,2026-06-21,E-016,Pete Lindqvist,77.5,0,19.00,1472.50,6617\nK-0270,2026-06-26,2026-06-21,E-017,June Castellano,40,0,16.25,650.00,3327\nK-0271,2026-06-26,2026-06-21,E-018,Omar Diallo,63,0,17.50,1102.50,5201\nK-0272,2026-06-26,2026-06-21,E-019,Bree Hollis,61,0,16.00,976.00,7684\nK-0101,2026-07-03,2026-02-15,E-011,Greta Moss,68.5,0,17.00,1164.50,5566\nK-0273,2026-07-10,2026-07-05,E-001,Carmen Whitfield,78,0,24.50,1911.00,3318\nK-0274,2026-07-10,2026-07-05,E-002,Mike Okafor,76.5,0,21.00,1606.50,5527\nK-0275,2026-07-10,2026-07-05,E-003,Anika Raman,65.5,0,17.25,1129.88,8841\nK-0276,2026-07-10,2026-07-05,E-004,Dustin Hale,60,0,16.75,1005.00,2206\nK-0277,2026-07-10,2026-07-05,E-005,Rosa Jimenez,73,0,18.00,1314.00,9154\nK-0278,2026-07-10,2026-07-05,E-006,Silas Teague,80,0,19.50,1560.00,4473\nK-0279,2026-07-10,2026-07-05,E-007,Alma  Fletcher,71,0,16.75,1189.25,7730\nK-0280,2026-07-10,2026-07-05,E-008,Wes Pruitt,68,0,16.25,1105.00,1992\nK-0281,2026-07-10,2026-07-05,E-009,Keisha Bell,80,0,22.00,1760.00,6089\nK-0282,2026-07-10,2026-07-05,E-010,Victor Sandoval,76,0,20.75,1577.00,3845\nK-0283,2026-07-10,2026-07-05,E-011,Greta Moss,68.5,0,18.50,1267.25,5566\nK-0284,2026-07-10,2026-07-05,E-012,Harold Quinn,78,0,19.75,1540.50,2378\nK-0285,2026-07-10,2026-07-05,E-013,Tasha Reed,74,0,16.50,1221.00,8014\nK-0286,2026-07-10,2026-07-05,E-014,Gavin Ortiz,75.5,0,20.50,1547.75,7210\nK-0287,2026-07-10,2026-07-05,E-015,Noor Haddad,65,0,16.75,1088.75,4152\nK-0288,2026-07-10,2026-07-05,E-016,Pete Lindqvist,72,0,19.00,1368.00,6617\nK-0289,2026-07-10,2026-07-05,E-017,June Castellano,66,0,16.25,1072.50,3327\nK-0290,2026-07-10,2026-07-05,E-018,Omar Diallo,62.5,0,17.50,1093.75,5201\nK-0291,2026-07-10,2026-07-05,E-019,Bree Hollis,64.5,0,16.00,1032.00,7684\nK-0292,2026-07-24,2026-07-19,E-001,Carmen Whitfield,80,0,24.50,1960.00,3318\nK-0293,2026-07-24,2026-07-19,E-002,Mike Okafor,76.5,0,21.00,1606.50,5527\nK-0294,2026-07-24,2026-07-19,E-003,Anika Raman,68,0,17.25,1173.00,8841\nK-0295,2026-07-24,2026-07-19,E-004,Dustin Hale,60,0,16.75,1005.00,2206\nK-0296,2026-07-24,2026-07-19,E-005,Rosa Jimenez,67.5,0,18.00,1215.00,9154\nK-0297,2026-07-24,2026-07-19,E-006,Silas Teague,76,6,19.50,1657.50,4473\nK-0298,2026-07-24,2026-07-19,E-007,Alma  Fletcher,66,0,16.75,1105.50,7730\nK-0299,2026-07-24,2026-07-19,E-008,Wes Pruitt,71.5,0,16.25,1161.88,1992\nK-0300,2026-07-24,2026-07-19,E-009,Keisha Bell,80,0,22.00,1760.00,6089\nK-0301,2026-07-24,2026-07-19,E-010,Victor Sandoval,74,0,20.75,1535.50,3845\nK-0302,2026-07-24,2026-07-19,E-011,Greta Moss,74,0,18.50,1369.00,5566\nK-0303,2026-07-24,2026-07-19,E-012,Harold Quinn,78,0,19.75,1540.50,2378\nK-0304,2026-07-24,2026-07-19,E-013,Tasha Reed,71,0,16.50,1171.50,8014\nK-0306,2026-07-24,2026-07-19,E-014,Gavin Ortiz,72.5,0,20.50,1486.25,7210\nK-0307,2026-07-24,2026-07-19,E-015,Noor Haddad,72,0,16.75,1206.00,4152\nK-0308,2026-07-24,2026-07-19,E-016,Pete Lindqvist,74.5,0,19.00,1415.50,6617\nK-0309,2026-07-24,2026-07-19,E-017,June Castellano,61.5,0,16.25,999.38,3327\nK-0310,2026-07-24,2026-07-19,E-018,Omar Diallo,67.5,0,17.50,1181.25,5201\nK-0311,2026-07-24,2026-07-19,E-019,Bree Hollis,67,0,16.00,1072.00,7684\nK-0305,2026-07-30,2026-07-19,E-013,Tasha Reed,20,0,16.50,330.00,8014\nK-0312,2026-08-07,2026-08-02,E-001,Carmen Whitfield,78.5,2,24.50,1996.75,3318\nK-0313,2026-08-07,2026-08-02,E-002,Mike Okafor,75.5,4,21.00,1711.50,5527\nK-0314,2026-08-07,2026-08-02,E-003,Anika Raman,70.5,0,17.25,1216.13,8841\nK-0315,2026-08-07,2026-08-02,E-004,Dustin Hale,60,0,16.75,1005.00,2206\nK-0316,2026-08-07,2026-08-02,E-005,Rosa Jimenez,74,0,18.00,1332.00,9154\nK-0317,2026-08-07,2026-08-02,E-006,Silas Teague,75.5,0,19.50,1472.25,4473\nK-0318,2026-08-07,2026-08-02,E-007,Alma  Fletcher,63,0,16.75,1055.25,7730\nK-0319,2026-08-07,2026-08-02,E-008,Wes Pruitt,72,0,16.25,1170.00,1992\nK-0320,2026-08-07,2026-08-02,E-009,Keisha Bell,80,0,22.00,1760.00,6089\nK-0321,2026-08-07,2026-08-02,E-010,Victor Sandoval,71.5,0,20.75,1483.63,3845\nK-0322,2026-08-07,2026-08-02,E-011,Greta Moss,73,0,18.50,1350.50,5566\nK-0323,2026-08-07,2026-08-02,E-012,Harold Quinn,77.5,0,19.75,1530.63,2378\nK-0324,2026-08-07,2026-08-02,E-013,Tasha Reed,68.5,0,16.50,1130.25,8014\nK-0325,2026-08-07,2026-08-02,E-014,Gavin Ortiz,74.5,0,20.50,1527.25,7210\nK-0326,2026-08-07,2026-08-02,E-015,Noor Haddad,61.5,0,16.75,1030.13,4152\nK-0327,2026-08-07,2026-08-02,E-016,Pete Lindqvist,76.5,0,19.00,1453.50,6617\nK-0328,2026-08-07,2026-08-02,E-017,June Castellano,63.5,0,16.25,1031.88,3327\nK-0329,2026-08-07,2026-08-02,E-018,Omar Diallo,65.5,0,17.50,1146.25,5201\nK-0330,2026-08-07,2026-08-02,E-019,Bree Hollis,67,0,16.00,1072.00,7684\nK-0331,2026-08-21,2026-08-16,E-001,Carmen Whitfield,78,0,24.50,1911.00,3318\nK-0332,2026-08-21,2026-08-16,E-002,Mike Okafor,79,0,21.00,1659.00,5527\nK-0333,2026-08-21,2026-08-16,E-003,Anika Raman,66.5,0,17.25,1147.13,8841\nK-0334,2026-08-21,2026-08-16,E-004,Dustin Hale,60,0,16.75,1005.00,2206\nK-0335,2026-08-21,2026-08-16,E-005,Rosa Jimenez,56,0,18.00,1008.00,9154\nK-0336,2026-08-21,2026-08-16,E-006,Silas Teague,78,6,19.50,1696.50,4473\nK-0337,2026-08-21,2026-08-16,E-007,Alma  Fletcher,63,0,16.75,1055.25,7730\nK-0338,2026-08-21,2026-08-16,E-008,Wes Pruitt,68.5,0,16.25,1113.13,1992\nK-0339,2026-08-21,2026-08-16,E-009,Keisha Bell,80,0,22.00,1760.00,6089\nK-0340,2026-08-21,2026-08-16,E-010,Victor Sandoval,74.5,0,20.25,1508.63,3845\nK-0341,2026-08-21,2026-08-16,E-011,Greta Moss,68.5,0,18.50,1267.25,5566\nK-0342,2026-08-21,2026-08-16,E-012,Harold Quinn,76,0,19.75,1501.00,2378\nK-0343,2026-08-21,2026-08-16,E-013,Tasha Reed,72,0,16.50,1188.00,8014\nK-0344,2026-08-21,2026-08-16,E-014,Gavin Ortiz,77.5,0,20.50,1588.75,7210\nK-0345,2026-08-21,2026-08-16,E-015,Noor Haddad,71,0,16.75,1189.25,4152\nK-0346,2026-08-21,2026-08-16,E-016,Pete Lindqvist,77.5,0,19.00,1472.50,6617\nK-0347,2026-08-21,2026-08-16,E-017,June Castellano,61,0,16.25,991.25,3327\nK-0348,2026-08-21,2026-08-16,E-018,Omar Diallo,71,0,17.50,1242.50,5201\nK-0349,2026-08-21,2026-08-16,E-019,Bree Hollis,58.5,0,16.00,936.00,7684\nK-0350,2026-08-28,2026-08-23,E-005,Rosa Jimenez,52,0,18.00,936.00,9154\nK-0351,2026-09-04,2026-08-30,E-001,Carmen Whitfield,79.5,0,24.50,1947.75,3318\nK-0352,2026-09-04,2026-08-30,E-002,Mike Okafor,78,0,21.00,1638.00,5527\nK-0353,2026-09-04,2026-08-30,E-003,Anika Raman,74.5,0,17.25,1285.13,8841\nK-0354,2026-09-04,2026-08-30,E-006,Silas Teague,75.5,0,19.50,1472.25,4473\nK-0355,2026-09-04,2026-08-30,E-007,Alma  Fletcher,71.5,0,16.75,1197.63,7730\nK-0356,2026-09-04,2026-08-30,E-008,Wes Pruitt,69,0,16.25,1121.25,1992\nK-0357,2026-09-04,2026-08-30,E-009,Keisha Bell,80,3,22.00,1859.00,6089\nK-0358,2026-09-04,2026-08-30,E-010,Victor Sandoval,71,0,20.25,1437.75,3845\nK-0359,2026-09-04,2026-08-30,E-011,Greta Moss,67,0,18.50,1239.50,5566\nK-0360,2026-09-04,2026-08-30,E-012,Harold Quinn,74.5,0,19.75,1471.38,2378\nK-0361,2026-09-04,2026-08-30,E-013,Tasha Reed,70.5,0,16.50,1163.25,8014\nK-0362,2026-09-04,2026-08-30,E-014,Gavin Ortiz,73,0,20.50,1496.50,7210\nK-0363,2026-09-04,2026-08-30,E-015,Noor Haddad,61,0,16.75,1021.75,4152\nK-0364,2026-09-04,2026-08-30,E-016,Pete Lindqvist,70,0,19.00,1330.00,6617\nK-0365,2026-09-04,2026-08-30,E-017,June Castellano,64.5,0,16.25,1048.13,3327\nK-0366,2026-09-04,2026-08-30,E-018,Omar Diallo,67,0,17.50,1172.50,5201\nK-0367,2026-09-04,2026-08-30,E-019,Bree Hollis,64.5,0,16.00,1032.00,7684\nK-0368,2026-09-18,2026-09-13,E-001,Carmen Whitfield,78.5,0,24.50,1923.25,3318\nK-0369,2026-09-18,2026-09-13,E-002,Mike Okafor,77.5,0,21.00,1627.50,5527\nK-0370,2026-09-18,2026-09-13,E-003,Anika Raman,66,0,17.25,1138.50,8841\nK-0371,2026-09-18,2026-09-13,E-006,Silas Teague,77.5,4.5,19.50,1642.88,4473\nK-0372,2026-09-18,2026-09-13,E-007,Alma  Fletcher,70,0,16.75,1172.50,7730\nK-0373,2026-09-18,2026-09-13,E-008,Wes Pruitt,67,0,16.40,1098.80,1992\nK-0374,2026-09-18,2026-09-13,E-009,Keisha Bell,80,0,22.00,1760.00,6089\nK-0375,2026-09-18,2026-09-13,E-010,Victor Sandoval,72.5,0,20.25,1468.13,3845\nK-0376,2026-09-18,2026-09-13,E-011,Greta Moss,69,0,18.50,1276.50,5566\nK-0377,2026-09-18,2026-09-13,E-012,Harold Quinn,75,0,19.75,1481.25,2378\nK-0378,2026-09-18,2026-09-13,E-013,Tasha Reed,71.5,0,16.50,1179.75,8014\nK-0379,2026-09-18,2026-09-13,E-014,Gavin Ortiz,72.5,0,20.50,1486.25,7210\nK-0380,2026-09-18,2026-09-13,E-015,Noor Haddad,61,0,16.75,1021.75,4152\nK-0381,2026-09-18,2026-09-13,E-016,Pete Lindqvist,78,0,19.00,1482.00,6617\nK-0382,2026-09-18,2026-09-13,E-017,June Castellano,56,0,16.25,910.00,3327\nK-0383,2026-09-18,2026-09-13,E-018,Omar Diallo,66.5,0,17.50,1163.75,5201\nK-0384,2026-09-18,2026-09-13,E-019,Bree Hollis,65.5,0,16.00,1048.00,7684\nK-0385,2026-10-02,2026-09-27,E-001,Carmen Whitfield,77,0,24.50,1886.50,3318\nK-0386,2026-10-02,2026-09-27,E-002,Mike Okafor,75,0,21.00,1575.00,5527\nK-0387,2026-10-02,2026-09-27,E-003,Anika Raman,69,0,17.25,1190.25,8841\nK-0388,2026-10-02,2026-09-27,E-006,Silas Teague,75,0,19.50,1462.50,4473\nK-0389,2026-10-02,2026-09-27,E-007,Alma  Fletcher,67,0,16.75,1122.25,7730\nK-0390,2026-10-02,2026-09-27,E-008,Wes Pruitt,71.5,0,16.40,1172.60,1992\nK-0391,2026-10-02,2026-09-27,E-009,Keisha Bell,80,0,22.00,1760.00,6089\nK-0392,2026-10-02,2026-09-27,E-010,Victor Sandoval,74.5,0,20.25,1508.63,3845\nK-0393,2026-10-02,2026-09-27,E-011,Greta Moss,73,0,18.50,1350.50,5566\nK-0394,2026-10-02,2026-09-27,E-012,Harold Quinn,76,0,19.75,1681.00,2378\nK-0395,2026-10-02,2026-09-27,E-013,Tasha Reed,73.5,0,16.50,1212.75,8014\nK-0396,2026-10-02,2026-09-27,E-014,Gavin Ortiz,76.5,0,20.50,1568.25,7210\nK-0397,2026-10-02,2026-09-27,E-015,Noor Haddad,71.5,0,16.75,1197.63,4152\nK-0398,2026-10-02,2026-09-27,E-016,Pete Lindqvist,74.5,0,19.00,1415.50,6617\nK-0399,2026-10-02,2026-09-27,E-017,June Castellano,62.5,0,16.25,1015.63,3327\nK-0400,2026-10-02,2026-09-27,E-018,Omar Diallo,64,0,17.50,1120.00,5201\nK-0401,2026-10-02,2026-09-27,E-019,Bree Hollis,58.5,0,16.00,936.00,7684\nK-0402,2026-10-16,2026-10-11,E-001,Carmen Whitfield,80,0,24.50,1960.00,3318\nK-0403,2026-10-16,2026-10-11,E-002,Mike Okafor,79,4,21.00,1785.00,5527\nK-0404,2026-10-16,2026-10-11,E-003,Anika Raman,76,0,17.25,1311.00,8841\nK-0405,2026-10-16,2026-10-11,E-006,Silas Teague,78,8,19.50,1755.00,4473\nK-0406,2026-10-16,2026-10-11,E-007,Alma  Fletcher,70.5,0,16.75,1180.88,7730\nK-0407,2026-10-16,2026-10-11,E-008,Wes Pruitt,67.5,0,16.40,1107.00,1992\nK-0408,2026-10-16,2026-10-11,E-009,Keisha Bell,80,0,22.00,1760.00,6089\nK-0409,2026-10-16,2026-10-11,E-010,Victor Sandoval,71.5,0,20.25,1447.88,3845\nK-0410,2026-10-16,2026-10-11,E-011,Greta Moss,73.5,0,18.50,1359.75,5566\nK-0411,2026-10-16,2026-10-11,E-012,Harold Quinn,73,0,19.75,1441.75,2378\nK-0412,2026-10-16,2026-10-11,E-013,Tasha Reed,75.5,0,16.50,1245.75,8014\nK-0413,2026-10-16,2026-10-11,E-014,Gavin Ortiz,78,0,20.50,1599.00,7210\nK-0414,2026-10-16,2026-10-11,E-015,Noor Haddad,63.5,0,16.75,1063.63,4152\nK-0415,2026-10-16,2026-10-11,E-016,Pete Lindqvist,74.5,0,19.00,1415.50,6617\nK-0416,2026-10-16,2026-10-11,E-017,June Castellano,64,0,16.25,1040.00,3327\nK-0417,2026-10-16,2026-10-11,E-018,Omar Diallo,63.5,0,17.50,1111.25,5201\nK-0418,2026-10-16,2026-10-11,E-019,Bree Hollis,64,0,16.00,949.00,7684\nK-0419,2026-10-16,2026-10-11,E-031,Curtis Vann,44,0,16.75,737.00,7210\nK-0420,2026-10-30,2026-10-25,E-001,Carmen Whitfield,78.5,0,24.50,1923.25,3318\nK-0421,2026-10-30,2026-10-25,E-002,Mike Okafor,78.5,0,21.00,1648.50,5527\nK-0422,2026-10-30,2026-10-25,E-003,Anika Raman,69.5,0,17.25,1198.88,8841\nK-0423,2026-10-30,2026-10-25,E-006,Silas Teague,74.5,0,19.50,1452.75,4473\nK-0424,2026-10-30,2026-10-25,E-007,Alma  Fletcher,63.5,0,16.75,1063.63,7730\nK-0425,2026-10-30,2026-10-25,E-008,Wes Pruitt,68.5,0,16.40,1123.40,1992\nK-0426,2026-10-30,2026-10-25,E-009,Keisha Bell,80,0,22.00,1760.00,6089\nK-0427,2026-10-30,2026-10-25,E-010,Victor Sandoval,72,0,20.25,1458.00,3845\nK-0428,2026-10-30,2026-10-25,E-011,Greta Moss,72.5,0,18.50,1341.25,5566\nK-0429,2026-10-30,2026-10-25,E-012,Harold Quinn,75,0,19.75,1481.25,2378\nK-0430,2026-10-30,2026-10-25,E-013,Tasha Reed,74,0,16.50,1221.00,8014\nK-0431,2026-10-30,2026-10-25,E-014,Gavin Ortiz,77,0,20.50,1578.50,7210\nK-0432,2026-10-30,2026-10-25,E-015,Noor Haddad,62,0,16.75,1038.50,4152\nK-0433,2026-10-30,2026-10-25,E-016,Pete Lindqvist,70.5,0,19.00,1339.50,9903\nK-0434,2026-10-30,2026-10-25,E-017,June Castellano,56.5,0,16.25,918.13,3327\nK-0435,2026-10-30,2026-10-25,E-018,Omar Diallo,70.5,0,17.50,1233.75,5201\nK-0436,2026-10-30,2026-10-25,E-019,Bree Hollis,59.5,0,16.00,952.00,7684\nK-0437,2026-10-30,2026-10-25,E-031,Curtis Vann,44,0,16.75,737.00,7210\nK-0438,2026-11-13,2026-11-08,E-001,Carmen Whitfield,78.5,2,24.50,1996.75,3318\nK-0439,2026-11-13,2026-11-08,E-002,Mike Okafor,77,0,21.00,1617.00,5527\nK-0440,2026-11-13,2026-11-08,E-003,Anika Raman,66,0,17.25,1138.50,8841\nK-0441,2026-11-13,2026-11-08,E-006,Silas Teague,74,4.5,19.50,1574.63,4473\nK-0442,2026-11-13,2026-11-08,E-007,Alma  Fletcher,71.5,0,16.75,1197.63,7730\nK-0443,2026-11-13,2026-11-08,E-008,Wes Pruitt,72,0,16.40,1180.80,1992\nK-0444,2026-11-13,2026-11-08,E-009,Keisha Bell,80,0,22.00,1760.00,6089\nK-0445,2026-11-13,2026-11-08,E-010,Victor Sandoval,71.5,0,20.25,1447.88,3845\nK-0446,2026-11-13,2026-11-08,E-011,Greta Moss,66.5,0,18.50,1230.25,5566\nK-0447,2026-11-13,2026-11-08,E-012,Harold Quinn,75,0,19.75,1481.25,2378\nK-0448,2026-11-13,2026-11-08,E-013,Tasha Reed,75,0,16.50,1237.50,8014\nK-0449,2026-11-13,2026-11-08,E-014,Gavin Ortiz,76.5,0,20.50,1568.25,7210\nK-0450,2026-11-13,2026-11-08,E-015,Noor Haddad,68.5,0,16.75,1147.38,4152\nK-0451,2026-11-13,2026-11-08,E-016,Pete Lindqvist,74,0,19.00,1406.00,9903\nK-0452,2026-11-13,2026-11-08,E-017,June Castellano,57,0,16.25,926.25,3327\nK-0453,2026-11-13,2026-11-08,E-018,Omar Diallo,63,0,17.50,1102.50,5201\nK-0454,2026-11-13,2026-11-08,E-019,Bree Hollis,58,0,16.00,928.00,7684\nK-0455,2026-11-13,2026-11-08,E-031,Curtis Vann,44,0,16.75,737.00,7210\nK-0456,2026-11-27,2026-11-22,E-001,Carmen Whitfield,77.5,0,24.50,1898.75,3318\nK-0457,2026-11-27,2026-11-22,E-002,Mike Okafor,78.5,0,21.00,1648.50,5527\nK-0458,2026-11-27,2026-11-22,E-003,Anika Raman,69,0,17.25,1190.25,8841\nK-0459,2026-11-27,2026-11-22,E-006,Silas Teague,73,0,19.50,1423.50,4473\nK-0460,2026-11-27,2026-11-22,E-007,Alma  Fletcher,60,0,16.75,1005.00,7730\nK-0461,2026-11-27,2026-11-22,E-008,Wes Pruitt,68.5,0,16.40,1123.40,1992\nK-0462,2026-11-27,2026-11-22,E-009,Keisha Bell,80,0,22.00,1760.00,6089\nK-0463,2026-11-27,2026-11-22,E-010,Victor Sandoval,70.5,0,20.25,1427.63,3845\nK-0464,2026-11-27,2026-11-22,E-011,Greta Moss,67,0,18.50,1239.50,5566\nK-0465,2026-11-27,2026-11-22,E-012,Harold Quinn,74.5,0,19.75,1471.38,2378\nK-0466,2026-11-27,2026-11-22,E-013,Tasha Reed,68,0,16.50,1122.00,8014\nK-0467,2026-11-27,2026-11-22,E-014,Gavin Ortiz,77.5,0,20.50,1588.75,7210\nK-0468,2026-11-27,2026-11-22,E-015,Noor Haddad,67,0,16.75,1122.25,4152\nK-0469,2026-11-27,2026-11-22,E-016,Pete Lindqvist,75.5,0,19.00,1434.50,9903\nK-0470,2026-11-27,2026-11-22,E-017,June Castellano,57,0,16.25,926.25,3327\nK-0471,2026-11-27,2026-11-22,E-018,Omar Diallo,68,0,17.50,1190.00,5201\nK-0472,2026-11-27,2026-11-22,E-019,Bree Hollis,63,0,16.00,1008.00,7684\nK-0473,2026-11-27,2026-11-22,E-031,Curtis Vann,44,0,16.75,737.00,7210\n" };
+</script>
+<script>
+(function(){
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+var state = { roster:null, payroll:null, res:null };
+
+/* theme */
+try{ var saved = localStorage.getItem("gpf-theme"); if(saved) document.documentElement.setAttribute("data-theme", saved);}catch(e){}
+$("theme").addEventListener("click", function(){
+  var cur = document.documentElement.getAttribute("data-theme");
+  var sysDark = window.matchMedia && matchMedia("(prefers-color-scheme:dark)").matches;
+  var next = (cur ? cur : (sysDark ? "dark":"light")) === "dark" ? "light":"dark";
+  document.documentElement.setAttribute("data-theme", next);
+  try{ localStorage.setItem("gpf-theme", next);}catch(e){}
+});
+
+function money(c){ var neg = c<0?"-":""; c=Math.abs(c); return neg+"$"+(Math.floor(c/100)).toLocaleString("en-US")+"."+String(c%100).padStart(2,"0"); }
+
+function wire(zone, input, got, key){
+  function load(file){
+    var rd = new FileReader();
+    rd.onload = function(){ state[key]=String(rd.result);
+      got.textContent = "✓ "+file.name+" · "+(state[key].split(/\r\n|\n/).filter(function(l){return l.trim()!=="";}).length-1)+" rows";
+      zone.classList.add("on"); };
+    rd.readAsText(file);
+  }
+  zone.addEventListener("click", function(){ input.click(); });
+  zone.addEventListener("keydown", function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); input.click(); }});
+  input.addEventListener("change", function(){ if(input.files[0]) load(input.files[0]); });
+  zone.addEventListener("dragover", function(e){ e.preventDefault(); });
+  zone.addEventListener("drop", function(e){ e.preventDefault(); if(e.dataTransfer.files[0]) load(e.dataTransfer.files[0]); });
+}
+wire($("zoneRoster"), $("fileRoster"), $("gotRoster"), "roster");
+wire($("zonePayroll"), $("filePayroll"), $("gotPayroll"), "payroll");
+
+$("btnSample").addEventListener("click", function(){
+  state.roster = SAMPLE.roster; state.payroll = SAMPLE.payroll;
+  $("gotRoster").textContent = "✓ owlcrest-roster.csv · "+(SAMPLE.roster.trim().split("\n").length-1)+" rows";
+  $("gotPayroll").textContent = "✓ owlcrest-payroll.csv · "+(SAMPLE.payroll.trim().split("\n").length-1)+" rows";
+  $("zoneRoster").classList.add("on"); $("zonePayroll").classList.add("on");
+  run();
+});
+$("btnRun").addEventListener("click", run);
+["dFinal","dTol","dSpot"].forEach(function(d){ $(d).addEventListener("change", function(){ if(state.res) run(); }); });
+$("btnPrint").addEventListener("click", function(){ window.print(); });
+$("btnCsv").addEventListener("click", function(){
+  if(!state.res) return;
+  var rows = [["Type","Check","Employee","Name","Money"]];
+  state.res.findings.forEach(function(f){ rows.push([f[0],f[1],f[2],f[3],(f[4]/100).toFixed(2)]); });
+  var csv = rows.map(function(r){ return r.map(function(x){ return /[",\n]/.test(x)?'"'+String(x).replace(/"/g,'""')+'"':x; }).join(","); }).join("\r\n");
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+  a.download = "ghost-paycheck-findings.csv"; a.click();
+});
+
+var LABEL = { "GHOST":["GHOST","this employee id is on no roster row — the check paid someone who doesn't exist on paper"],
+  "DOUBLE PAID":["DOUBLE","a second check for the same person and the same pay period"],
+  "PAID AFTER END":["AFTER","the pay period ends after this person's end date, past the final-check window"],
+  "PAID BEFORE HIRE":["BEFORE","the pay period ended before this person was hired"],
+  "RATE UP":["RATEUP","paid above the roster rate — the money is the excess, not the whole check"],
+  "RATE DOWN":["RATEDOWN","paid below the roster rate — owed to your person, never part of the leak"],
+  "MATH UP":["MATHUP","gross is more than its own hours, overtime and rate multiply to"],
+  "MATH DOWN":["MATHDOWN","gross is less than its own math — owed to your person"],
+  "ACCOUNT CHANGED":["ACCT","the deposit account differs from the roster — often a new bank, worth one look"] };
+
+function run(){
+  if(!state.roster || !state.payroll){ alert("Load both files first (or try the sample business)."); return; }
+  var dials = { finalDays:+$("dFinal").value, tolCents:+$("dTol").value, spotCents:+$("dSpot").value };
+  var r = window.ENGINE.audit(state.roster, state.payroll, dials);
+  state.res = r;
+  $("empty").style.display = "none";
+  var res = $("results"); res.style.display = "block"; res.classList.remove("show"); void res.offsetWidth; res.classList.add("show");
+  $("btnCsv").disabled = !r.audit.trusted; $("btnPrint").disabled = false;
+
+  var b = $("banner");
+  if(!r.audit.trusted){ b.className = "banner withheld"; b.textContent = "DO NOT TRUST THIS AUDIT — findings withheld (see the self-audit and the refused rows)"; }
+  else if(r.banner==="RED"){ b.className = "banner red"; b.textContent = "FREEZE THIS PAYROLL — "+money(r.leak)+" went where it shouldn't = "+r.leakPct.toFixed(2)+"% of gross"; }
+  else if(r.banner==="AMBER"){ b.className = "banner amber"; b.textContent = money(r.leak)+" went where it shouldn't ("+r.leakPct.toFixed(2)+"% of gross) — worth a look"; }
+  else { b.className = "banner green"; b.textContent = "Every paycheck matches the roster — nothing paid where it shouldn't go"; }
+
+  $("kLeak").textContent = money(r.leak); $("kLeakN").textContent = r.leakPct.toFixed(2)+"% of gross · "+r.counts.spotlit+" findings in the spotlight";
+  $("kGhost").textContent = money(r.ghost); $("kGhostN").textContent = r.counts.ghost+" check"+(r.counts.ghost===1?"":"s")+" for ids on no roster";
+  $("kAfter").textContent = money(r.afterEnd); $("kAfterN").textContent = r.counts.afterend+" check"+(r.counts.afterend===1?"":"s")+" past the final-check window";
+  $("kRate").textContent = money(r.rateUp); $("kRateN").textContent = r.counts.rateup+" check"+(r.counts.rateup===1?"":"s")+" above the roster rate";
+  $("kGross").textContent = money(r.grossPaid); $("kGrossN").textContent = r.counts.keptPayroll+" checks kept · "+r.counts.keptRoster+" people on the roster";
+  $("kOther").textContent = money(r.doublePaid + r.beforeHire); $("kOtherN").textContent = r.counts.doublepaid+" double-paid · "+r.counts.beforehire+" before hire";
+  $("kMath").textContent = money(r.mathUp); $("kMathN").textContent = r.counts.mathup+" check"+(r.counts.mathup===1?"":"s")+" paying more than hours × rate";
+  $("kOwed").textContent = money(r.owedStaff); $("kOwedN").textContent = r.counts.ratedown+" under-rate + "+r.counts.mathdown+" under-math — not part of the leak";
+
+  /* badge board */
+  var board = $("board"); board.innerHTML = "";
+  var d = r._detail;
+  var perEmp = {};
+  d.findings.forEach(function(f){ (perEmp[f[2]] = perEmp[f[2]] || []).push(f); });
+  var rosterById = {};
+  d.roster.forEach(function(e){ rosterById[e[0]] = e; });
+  var sharedByEmp = {};
+  d.shared.forEach(function(s){ s.emps.forEach(function(id){ sharedByEmp[id] = s; }); });
+  var empIds = Object.keys(perEmp).sort(function(a,b2){
+    function w(id){ return perEmp[id].reduce(function(s,f){ return s + (f[4]||0); },0); }
+    return w(b2)-w(a);
+  }).slice(0,12);
+  var TAG = { "GHOST":["NO ROSTER RECORD","bad"], "DOUBLE PAID":["PAID TWICE","bad"], "PAID AFTER END":["PAID AFTER LEAVING","bad"],
+    "PAID BEFORE HIRE":["BEFORE HIRE","bad"], "RATE UP":["RATE UP","amb"], "RATE DOWN":["UNDERPAID","ok"],
+    "MATH UP":["MATH UP","amb"], "MATH DOWN":["SHORTED","ok"], "ACCOUNT CHANGED":["NEW ACCOUNT","ev"] };
+  empIds.forEach(function(id){
+    var fs = perEmp[id];
+    var e = rosterById[id];
+    var name = e ? e[1] : fs[0][3];
+    var card = document.createElement("div"); card.className = "badge" + (e ? (e[4]!==null && fs.some(function(f){return f[0]==="PAID AFTER END";}) ? " left" : "") : " ghostly");
+    var ini = document.createElement("div"); ini.className = "ini";
+    ini.textContent = name.split(/\s+/).map(function(w){return w[0]||"";}).join("").slice(0,2).toUpperCase();
+    card.appendChild(ini);
+    var h4 = document.createElement("h4"); h4.textContent = name; card.appendChild(h4);
+    var role = document.createElement("div"); role.className = "role";
+    role.textContent = e ? e[2] : "no roster record"; card.appendChild(role);
+    var types = {};
+    fs.forEach(function(f){ types[f[0]] = (types[f[0]]||0)+1; });
+    Object.keys(types).sort().forEach(function(t){
+      var tg = TAG[t]||[t,"ev"];
+      var s = document.createElement("span"); s.className = "tag "+tg[1];
+      s.textContent = tg[0] + (types[t]>1 ? " ×"+types[t] : ""); card.appendChild(s);
+    });
+    var sum = fs.reduce(function(s,f){ return s+(f[4]||0); },0);
+    var note = document.createElement("div"); note.className = "note";
+    note.textContent = sum ? money(sum) : "evidence only";
+    if (sharedByEmp[id]) note.textContent += " · account shared with " + (sharedByEmp[id].emps.filter(function(x){return x!==id;}).map(function(x){ var o = rosterById[x]; return o ? o[1] : x; }).join(", "));
+    card.appendChild(note);
+    board.appendChild(card);
+  });
+
+  /* tables */
+  function fillTable(tbl, list){
+    var tb = tbl.querySelector("tbody"); tb.innerHTML = "";
+    if(!r.audit.trusted){
+      var tr0 = document.createElement("tr"); var td0 = document.createElement("td");
+      td0.colSpan = 4; td0.textContent = "Findings withheld — an audit built on refused rows isn't one this page will stand behind.";
+      tr0.appendChild(td0); tb.appendChild(tr0); return;
+    }
+    list.forEach(function(f){
+      var la = LABEL[f[0]]||["",""];
+      var tr = document.createElement("tr");
+      var t1 = document.createElement("td"); t1.className = "id"; t1.textContent = f[1];
+      var t2 = document.createElement("td");
+      var ch = document.createElement("span"); ch.className = "chip "+la[0]; ch.textContent = f[0]; t2.appendChild(ch);
+      var why = document.createElement("span"); why.className = "why"; why.textContent = la[1]; t2.appendChild(why);
+      var t3 = document.createElement("td"); t3.textContent = f[3]+" ("+f[2]+")";
+      var t4 = document.createElement("td"); t4.className = "money"; t4.textContent = f[4]?money(f[4]):"—";
+      tr.appendChild(t1); tr.appendChild(t2); tr.appendChild(t3); tr.appendChild(t4); tb.appendChild(tr);
+    });
+    if(!list.length){
+      var trE = document.createElement("tr"); var tdE = document.createElement("td");
+      tdE.colSpan = 4; tdE.textContent = "Nothing here."; trE.appendChild(tdE); tb.appendChild(trE);
+    }
+  }
+  var spotT = { "GHOST":1,"DOUBLE PAID":1,"PAID AFTER END":1,"PAID BEFORE HIRE":1,"RATE UP":1,"RATE DOWN":1,"MATH UP":1,"MATH DOWN":1 };
+  fillTable($("spotTable"), r.findings.filter(function(f){ return spotT[f[0]] && f[4] >= (+$("dSpot").value); }));
+  fillTable($("findTable"), r.findings);
+
+  /* refusals + benched/evidence */
+  var rl = $("refList"); rl.innerHTML = "";
+  if(d.refusals.length===0){ var li0 = document.createElement("li"); li0.textContent = "None — every row parsed."; rl.appendChild(li0); }
+  d.refusals.slice(0,60).forEach(function(rr){
+    var li = document.createElement("li"); li.textContent = rr[0]+" line "+rr[1]+" — "+rr[2]; rl.appendChild(li);
+  });
+  if(d.refusals.length>60){ var lim = document.createElement("li"); lim.textContent = "… and "+(d.refusals.length-60)+" more"; rl.appendChild(lim); }
+  var pl = $("parkList"); pl.innerHTML = "";
+  var parts = [];
+  if(r.counts.heldRoster) parts.push("HELD duplicate roster id"+(r.counts.heldRoster===1?"":"s")+": "+d.held.roster.join(", ")+" — counted once");
+  if(r.counts.heldPayroll) parts.push("HELD duplicate check id"+(r.counts.heldPayroll===1?"":"s")+": "+d.held.payroll.join(", ")+" — counted once");
+  d.shared.forEach(function(s){ parts.push("SHARED ACCOUNT ···"+s.acct+" receives checks for "+s.emps.join(" and ")+" — evidence, not dollars"); });
+  if(r.counts.acctchanged) parts.push(r.counts.acctchanged+" check"+(r.counts.acctchanged===1?"":"s")+" paid into an account the roster doesn't list (often a new bank)");
+  if(parts.length===0) parts.push("Nothing benched — ids unique, accounts as rostered.");
+  parts.forEach(function(t){ var li = document.createElement("li"); li.textContent = t; pl.appendChild(li); });
+
+  /* self-audit chips */
+  var ac = $("auditChips"); ac.innerHTML = "";
+  [["refusals ≤ 10% per file", r.audit.refusalShareOk], ["findings re-add to the leak and the shelf", r.audit.tiesOk],
+   ["kept + refused + held = rows in", r.audit.conservationOk], ["same answer with the rows shuffled", r.audit.shuffleOk]
+  ].forEach(function(c){
+    var s = document.createElement("span"); s.className = "achip"+(c[1]?"":" bad"); s.textContent = (c[1]?"✓ ":"✗ ")+c[0]; ac.appendChild(s);
+  });
+}
+})();
+</script>
+</body>
+</html>

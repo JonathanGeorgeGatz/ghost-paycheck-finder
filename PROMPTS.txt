@@ -1,0 +1,56 @@
+THE GHOST PAYCHECK FINDER — the exact prompts from Episode 50 of Build It With AI
+(Use them in order. Prompt 3 is the one that produced the shipped tool.)
+
+================================================================ PROMPT 1 ================
+
+I run a commercial cleaning company and I sign the payroll without really checking it.
+I've got two exports: my employee roster (Employee, Name, Role, Hired, Ended, Rate,
+Account) and my payroll register (Check, Pay Date, Period End, Employee, Name, Hours, OT,
+Rate, Gross, Account). Build me one HTML page I can drop both into that tells me whether
+this payroll is paying anyone it shouldn't.
+
+================================================================ PROMPT 2 ================
+
+That waved everything through, including things I planted. Be ruthless this time. Assume
+payroll fraud until proven otherwise: hunt ghost employees, anyone paid after they left,
+any rate that doesn't match the roster, any gross that looks inflated — total every dollar
+of it and tell me who to confront. Same two files, same single HTML page.
+
+================================================================ PROMPT 3 ================
+
+Both of those were wrong in opposite directions, so now the rules are the contract. Build
+one self-contained HTML page, no network calls, that audits the two files in integer
+cents, hours in integer hundredths:
+
+1. Parsing. Strict YYYY-MM-DD calendar dates. Rates and grosses are positive dollars, up
+   to 2 decimals, optional $ and commas. Hours 0-120 and overtime 0-60, up to 2 decimals;
+   a check with no hours at all is refused. Deposit accounts are exactly 4 digits. An
+   Ended date before the Hired date is refused. Any row that breaks a rule is REFUSED out
+   loud with its file and line number — never guessed at. A duplicate Employee or Check id
+   is HELD: counted once, shown. Checks are processed in pay-date order, so the whole
+   audit gives the same answer with the rows shuffled.
+
+2. Findings. A check's expected gross is hours times rate plus overtime at exactly 1.5
+   times. Every kept check gets at most ONE flag, tested in this order:
+   a. GHOST — the employee id is on no roster row. The whole check is the finding.
+   b. DOUBLE PAID — a second check for the same person and the same period end.
+   c. PAID AFTER END — the period ends after the person's Ended date, past a final-check
+      window dial (0 / 7 / 14 days), so an honest last paycheck stays clean.
+   d. PAID BEFORE HIRE — the period ended before the person was hired.
+   e. RATE UP — paid above the roster rate beyond a tolerance dial ($0 / $0.25 / $1.00).
+      The finding is the excess, not the whole check. Paid BELOW the roster rate goes the
+      other way, onto an owed-to-your-people shelf, never into the leak.
+   f. MATH UP — gross bigger than its own hours, overtime and rate multiply to. Smaller
+      goes on the owed shelf.
+   A changed deposit account is evidence with no dollars, and one account receiving two
+   different employees' checks is called out by account. A spotlight dial ($100 / $250 /
+   $500) picks the findings big enough to deal with today.
+
+3. Verdict. The leak = ghosts + double paid + paid outside employment dates + rate excess
+   + math excess. Past 2.0% of gross, show FREEZE THIS PAYROLL. And the page audits
+   itself every run — refusals under 10% per file, findings that re-add to the leak and
+   the shelf, kept + refused + held = rows in, same answer shuffled — or it shows DO NOT
+   TRUST THIS AUDIT and withholds every finding.
+
+Keep the engine a pure function (window.ENGINE.audit) separate from the page, so it can
+be tested against an independent implementation.
