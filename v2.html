@@ -18,4 +18,5 @@ document.getElementById("go").onclick=function(){var ir=document.getElementById(
 if(!ir.files[0]||!ip.files[0]){alert("load both files");return}
 rd(ir,function(x){tr=x;rd(ip,function(y){tp=y;var v=V2.crackdown(tr,tp);document.getElementById("out").textContent=
 "STOLEN TOTAL: $"+v.stolenTotal.toFixed(2)+"  across "+v.itemsFlagged+" items\nADVICE: "+v.advice+"\n\n"+v.lines.map(function(l){return l[0]+"  "+l[1]+"  "+l[2]+"  $"+l[3].toFixed(2)}).join("\n")})})};
-</script></body></html>
+</script><script data-goatcounter="https://classagatz.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body></html>
